@@ -39,6 +39,7 @@ nav button[aria-current=page]{background:var(--bg);font-weight:700}
 main{max-width:960px;margin:auto;padding:1.6rem 1rem 4rem}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin:1.4rem 0}
 .facts>*{background:var(--card);padding:1rem;border:0;border-radius:0;text-align:start;display:block}.facts button:hover{background:var(--bg)}.facts.four>*>span{display:block}
+.badge{display:inline-block;margin-inline-start:.5rem;padding:.05rem .5rem;border-radius:6px;background:var(--mark);color:#17303b;font-size:.8rem}
 .seg{display:flex;gap:.3rem;flex-wrap:wrap}.seg [aria-pressed=true]{background:var(--me);border-color:var(--me);color:var(--meink);font-weight:700}
 .caltwo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.4rem}
 .calhead{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem}
@@ -132,6 +133,14 @@ const part = h => h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সক�
 const clock = t => { const d = new Date(t), m = d.getMinutes(); return part(d.getHours()) + ' ' + n(d.getHours() % 12 || 12) + ':' + (m < 10 ? '০' : '') + n(m); };
 const base = p => String(p).split(/[\\/]/).pop();
 const mine = m => data.me.includes(m.s);
+// A viewer copy carries ro inside its encrypted data; preview shows the owner the same thing without changing anything.
+let preview = false;
+const readOnly = () => preview || !!data?.ro;
+function names() {
+  if (!readOnly()) return {me: 'আমি', them: 'অন্যজন', meOnly: 'শুধু আমার', themOnly: 'শুধু অন্যজনের'};
+  const me = data.me[0] || 'প্রথমজন', them = data.msgs.find(m => !mine(m))?.s || 'অন্যজন';
+  return {me, them, meOnly: 'শুধু ' + me, themOnly: 'শুধু ' + them};
+}
 const shown = () => data.msgs.filter(m => !m.h);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function toast(s) {
@@ -150,10 +159,10 @@ async function derive(pass, saltBytes, iter) {
   const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: saltBytes, iterations: iter}, raw, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
 }
-async function seal(obj) {
+async function seal(obj, withKey = key, withSalt = salt) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
-  return {salt, iter: ITER, iv, ct};
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, withKey, new TextEncoder().encode(JSON.stringify(obj)));
+  return {salt: withSalt, iter: ITER, iv, ct};
 }
 function db(mode, fn) {
   return new Promise((ok, no) => {
@@ -179,6 +188,7 @@ function saveNow() {
   return saving;
 }
 function save() {
+  if (readOnly()) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => saveNow().catch(() => toast('সেভ হয়নি। ব্রাউজারে জায়গা কম থাকতে পারে।')), 500);
 }
@@ -345,10 +355,11 @@ function demo() {
 /* ---------- pages ---------- */
 const VIEWS = {home: ['শুরু', home], chat: ['চ্যাট', chat], fav: ['প্রিয়', fav], stats: ['হিসাব', stats], quiz: ['কে বলেছিল?', quiz], set: ['সেটিংস', settings]};
 function render(arg) {
+  const ro = readOnly(); if (ro && view === 'set') view = 'home';
   const main = h('main');
-  app.replaceChildren(h('header', {}, h('div', {class: 'bar'}, h('strong', {}, 'আমাদের কথা'),
-    h('nav', {'aria-label': 'পাতা'}, Object.entries(VIEWS).map(([k, v]) => h('button', {'aria-current': k === view ? 'page' : 'false', onclick: () => go(k)}, v[0]))),
-    h('button', {onclick: lock}, key ? 'লক করুন' : 'নমুনা বন্ধ করুন'))), main);
+  app.replaceChildren(h('header', {}, h('div', {class: 'bar'}, h('strong', {}, 'আমাদের কথা', ro && h('span', {class: 'badge'}, 'ভিউয়ার')),
+    h('nav', {'aria-label': 'পাতা'}, Object.entries(VIEWS).filter(([k]) => !ro || k !== 'set').map(([k, v]) => h('button', {'aria-current': k === view ? 'page' : 'false', onclick: () => go(k)}, v[0]))),
+    preview ? h('button', {class: 'main', onclick: () => { preview = false; go('set'); }}, 'এডিটরে ফিরুন') : h('button', {onclick: lock}, key ? 'লক করুন' : 'নমুনা বন্ধ করুন'))), main);
   VIEWS[view][1](main, arg);
 }
 function go(v, arg) { view = v; scrollTo(0, 0); render(arg); }
@@ -397,7 +408,7 @@ function chat(el, target) {
     const node = list.querySelector('[data-i="' + i + '"]'); node.scrollIntoView({block: 'center'}); node.classList.add('hit'); };
   const bubble = (m, i) => {
     const node = h('div', {class: 'msg' + (mine(m) ? ' mine' : '') + (m.f ? ' fav' : ''), 'data-i': i},
-      h('button', {class: 'bub', 'aria-expanded': String(open === m), onclick: () => { const old = open; open = open === m ? null : m; [old, m].forEach(swap); }}, body(m)), sounds(m),
+      readOnly() ? h('div', {class: 'bub'}, body(m)) : h('button', {class: 'bub', 'aria-expanded': String(open === m), onclick: () => { const old = open; open = open === m ? null : m; [old, m].forEach(swap); }}, body(m)), sounds(m),
       h('span', {class: 'meta'}, clock(m.t) + (m.r.length ? ' ' + m.r.join('') : '') + (m.f ? ' ★' : '')));
     if (open === m) node.append(h('div', {class: 'act'},
       h('button', {onclick: () => { m.f = !m.f; save(); swap(m); }}, m.f ? 'প্রিয় থেকে সরান' : '★ প্রিয়তে রাখুন'),
@@ -429,13 +440,13 @@ function chat(el, target) {
   const goto = h('form', {class: 'when', onsubmit: e => { e.preventDefault(); visit(new Date(when.value).getTime()); }},
     h('label', {}, 'তারিখ ও সময়', when), h('button', {class: 'main'}, 'এই সময়ে যান'),
     h('button', {type: 'button', onclick: () => { const r = a.filter(m => !m.h); if (r.length) visit(pick(r).t); }}, '🎲 এলোমেলো সময়'));
-  el.append(h('div', {class: 'tools'}, search, sel), goto, h('p', {class: 'soft'}, 'মেসেজে চাপ দিলে প্রিয়তে রাখা বা লুকানো যাবে।'), found, list);
+  el.append(h('div', {class: 'tools'}, search, sel), goto, ...(readOnly() ? [] : [h('p', {class: 'soft'}, 'মেসেজে চাপ দিলে প্রিয়তে রাখা বা লুকানো যাবে।')]), found, list);
   from = 0; to = Math.min(a.length, PAGE); if (target?.q) { search.value = target.q; search.dispatchEvent(new Event('input')); }
   if (target?.t) jump(target); else draw();
 }
 function fav(el) {
   const a = shown().filter(m => m.f); el.append(h('h1', {}, 'প্রিয় মুহূর্ত'));
-  if (!a.length) return el.append(empty('এখনো কিছু নেই। চ্যাটে কোনো মেসেজে চাপ দিয়ে ★ প্রিয়তে রাখুন।'));
+  if (!a.length) return el.append(empty(readOnly() ? 'এখনো কোনো প্রিয় মেসেজ নেই।' : 'এখনো কিছু নেই। চ্যাটে কোনো মেসেজে চাপ দিয়ে ★ প্রিয়তে রাখুন।'));
   el.append(h('div', {class: 'time'}, a.map(m => h('section', {}, h('h3', {}, day(m.t)), h('div', {class: 'big', style: 'margin-top:.3rem'}, full(m)),
     h('div', {class: 'row', style: 'margin-bottom:2rem'}, h('span', {class: 'soft'}, m.s), h('button', {onclick: () => go('chat', m)}, 'চ্যাটে খুলুন'))))));
 }
@@ -454,7 +465,7 @@ let who = 'all';
 function stats(el) {
   const every = shown(); if (!every.length) return el.append(empty('হিসাব করার মতো মেসেজ নেই।'));
   const a = who === 'all' ? every : every.filter(m => mine(m) === (who === 'me'));
-  el.append(h('h1', {}, 'কথার হিসাব'), h('div', {class: 'seg', role: 'group', 'aria-label': 'কার মেসেজ'}, [['all', 'দুজনের'], ['me', 'শুধু আমার'], ['them', 'শুধু অন্যজনের']].map(([k, l]) =>
+  el.append(h('h1', {}, 'কথার হিসাব'), h('div', {class: 'seg', role: 'group', 'aria-label': 'কার মেসেজ'}, [['all', 'দুজনের'], ['me', names().meOnly], ['them', names().themOnly]].map(([k, l]) =>
     h('button', {'aria-pressed': String(who === k), onclick: () => { who = k; const y = scrollY; render(); scrollTo(0, y); }}, l))));
   if (!a.length) return el.append(empty('এই বাছাইয়ে কোনো মেসেজ নেই।'));
 
@@ -499,7 +510,7 @@ function stats(el) {
     chosen = it; at = months.findIndex(m => m.d.getFullYear() === it.d.getFullYear() && m.d.getMonth() === it.d.getMonth()); drawCal();
     const l = it.list, my = l.filter(mine).length, rank = ranked.filter(r => r.list.length > l.length).length + 1, whole = every.filter(m => dayKey(new Date(m.t)) === dayKey(it.d));
     detail.replaceChildren(h('h3', {}, WEEK[weekIndex(it.d)] + ', ' + day(it.d)), h('p', {class: 'count'}, n(l.length) + 'টি মেসেজ'),
-      h('p', {class: 'soft'}, (who === 'all' ? 'আমি ' + n(my) + 'টি, অন্যজন ' + n(l.length - my) + 'টি। ' : '') + 'প্রথম ' + clock(l[0].t) + ', শেষ ' + clock(l.at(-1).t) + '। বেশি কথার তালিকায় ' + n(rank) + ' নম্বরে।'),
+      h('p', {class: 'soft'}, (who === 'all' ? names().me + ' ' + n(my) + 'টি, ' + names().them + ' ' + n(l.length - my) + 'টি। ' : '') + 'প্রথম ' + clock(l[0].t) + ', শেষ ' + clock(l.at(-1).t) + '। বেশি কথার তালিকায় ' + n(rank) + ' নম্বরে।'),
       h('div', {class: 'row'}, h('button', {class: 'main', onclick: () => replay(whole)}, '▶ চালিয়ে দেখুন'), h('button', {onclick: () => go('chat', l[0])}, 'চ্যাটে খুলুন')));
   };
   const calPanel = h('div', {class: 'panel'}, h('h2', {}, 'কোন দিন কত কথা'), h('p', {class: 'soft'}, 'যেকোনো দিনে চাপ দিন। রং যত গাঢ়, কথা তত বেশি।'), h('div', {class: 'caltwo'}, cal, detail));
@@ -526,7 +537,7 @@ function stats(el) {
   if (who === 'all') {
     const me = a.filter(mine).length, them = a.length - me, color = c => h('i', {class: 'dot', style: 'background:var(--' + c + ')'}), pct = x => n(x) + 'টি (' + n(Math.round(x / a.length * 100)) + '%)';
     el.append(h('div', {class: 'panel'}, h('h2', {}, 'কে কত মেসেজ পাঠিয়েছে'), h('div', {class: 'split'}, h('i', {style: 'flex:' + me}), h('i', {style: 'flex:' + them})),
-      h('div', {class: 'key'}, h('span', {}, color('me'), 'আমি: ' + pct(me)), h('span', {}, color('mark'), 'অন্যজন: ' + pct(them)))));
+      h('div', {class: 'key'}, h('span', {}, color('me'), names().me + ': ' + pct(me)), h('span', {}, color('mark'), names().them + ': ' + pct(them)))));
   }
   el.append(h('div', {class: 'two'}, h('div', {class: 'panel'}, h('h2', {}, 'বেশি ব্যবহৃত শব্দ'), h('ul', {class: 'rank'}, top(words, true))),
     h('div', {class: 'panel'}, h('h2', {}, 'বেশি ব্যবহৃত ইমোজি'), Object.keys(emo).length ? h('ul', {class: 'rank'}, top(emo)) : h('p', {class: 'soft'}, 'কোনো ইমোজি নেই।'))));
@@ -561,7 +572,7 @@ function quiz(el) {
     const isMe = Math.random() < .5, m = pick(a.filter(x => mine(x) === isMe)), result = h('div');
     const answer = g => { if (result.childNodes.length) return; total++; if (g === isMe) right++; btns.forEach(b => b.disabled = true);
       result.append(h('p', {style: 'margin-top:1rem'}, h('strong', {}, g === isMe ? 'ঠিক! ' : 'হলো না। '), m.s + ', ' + day(m.t) + '। স্কোর ' + n(right) + '/' + n(total)), h('button', {class: 'main', onclick: next}, 'পরেরটি')); };
-    const btns = [h('button', {onclick: () => answer(true)}, 'আমি'), h('button', {onclick: () => answer(false)}, 'অন্যজন')];
+    const btns = [h('button', {onclick: () => answer(true)}, names().me), h('button', {onclick: () => answer(false)}, names().them)];
     box.replaceChildren(h('div', {class: 'big'}, m.x), h('div', {class: 'row'}, btns), result);
   };
   next();
@@ -574,23 +585,50 @@ function settings(el) {
     }), info),
     h('div', {class: 'panel'}, h('h2', {}, 'আপনার নাম'), nameChecks(data)),
     h('div', {class: 'panel'}, h('h2', {}, 'লুকানো মেসেজ: ' + n(hidden) + 'টি'), h('button', {disabled: !hidden, onclick: () => { data.msgs.forEach(m => delete m.h); save(); render(); }}, 'সব ফিরিয়ে আনুন')),
-    h('div', {class: 'panel'}, h('h2', {}, 'শেয়ার করার কপি'), h('p', {}, 'একটি HTML ফাইল নামবে, যার ভেতরে চ্যাট এনক্রিপ্ট করা। একই পাসওয়ার্ড দিয়ে যেকোনো ডিভাইসে খুলবে। লুকানো মেসেজ এতে থাকবে না।'),
-      h('button', {class: 'main', disabled: !key, onclick: exportSite}, 'লক করা কপি নামান')),
+    viewerPanel(),
+    h('div', {class: 'panel'}, h('h2', {}, 'এডিটর কপি'), h('p', {}, 'নিজের অন্য ডিভাইসের জন্য। আপনার নিজের পাসওয়ার্ডে খোলে এবং সব কিছু বদলানো যায়, তাই অন্য কাউকে দেবেন না। লুকানো মেসেজ এতে থাকবে না।'),
+      h('button', {disabled: !key, onclick: exportSite}, 'এডিটর কপি নামান')),
     key && h('div', {class: 'panel'}, h('h2', {}, 'সব মুছুন'), h('p', {}, 'এই ব্রাউজারে রাখা চ্যাট মুছে যাবে। আপনার আসল JSON ফাইল থাকবে।'), h('button', {onclick: async () => {
       if (!confirm('এই ব্রাউজার থেকে চ্যাট মুছে ফেলবেন? এটি ফেরানো যাবে না।')) return;
       clearTimeout(saveTimer); saveTimer = 0; await saving.catch(() => {}); await db('readwrite', s => s.delete(SLOT)); location.reload();
     }}, 'চ্যাট মুছুন')));
 }
-async function exportSite() {
+function viewerPanel() {
+  const v1 = h('input', {type: 'password', autocomplete: 'new-password', id: 'v1'}), v2 = h('input', {type: 'password', autocomplete: 'new-password', id: 'v2'});
+  const err = h('p', {class: 'err', role: 'alert'}), btn = h('button', {class: 'main', disabled: !key}, 'ভিউয়ার কপি নামান');
+  return h('form', {class: 'panel', onsubmit: async e => {
+    e.preventDefault();
+    if (v1.value.length < MIN_PASS) return err.textContent = 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।';
+    if (v1.value !== v2.value) return err.textContent = 'দুটি পাসওয়ার্ড মেলেনি।';
+    btn.disabled = true; err.textContent = 'কপি বানানো হচ্ছে…';
+    try {
+      if (await isOwnPassword(v1.value)) return err.textContent = 'এটি আপনার নিজের পাসওয়ার্ড। ভিউয়ারের জন্য আলাদা একটি দিন।';
+      const sb = crypto.getRandomValues(new Uint8Array(16));
+      await download({...copyData(), ro: true}, await derive(v1.value, sb, ITER), await toB64(sb), 'amader-kotha-viewer.html');
+      v1.value = v2.value = err.textContent = '';
+    } catch { err.textContent = 'কপি বানানো যায়নি। আবার চেষ্টা করুন।'; }
+    finally { btn.disabled = false; }
+  }}, h('h2', {}, 'ভিউয়ার কপি'), h('p', {}, 'অন্যকে দেওয়ার জন্য। আলাদা পাসওয়ার্ডে খুলবে, শুধু দেখা যাবে, কিছু বদলানো যাবে না। লুকানো মেসেজ এতে থাকবে না।'),
+    h('p', {}, h('button', {type: 'button', onclick: () => { preview = true; go('home'); }}, 'ভিউয়ার কেমন দেখবে')),
+    h('label', {class: 'f'}, 'ভিউয়ারের পাসওয়ার্ড', v1), h('label', {class: 'f'}, 'আবার লিখুন', v2), btn, err);
+}
+async function isOwnPassword(pass) {
+  const test = await seal('x');
+  try { await crypto.subtle.decrypt({name: 'AES-GCM', iv: test.iv}, await derive(pass, fromB64(salt), ITER), test.ct); return true; } catch { return false; }
+}
+function copyData() {
   const msgs = shown(), used = new Set(msgs.flatMap(m => m.p));
-  const v = await seal({me: data.me, msgs, media: Object.fromEntries(Object.entries(data.media).filter(([k]) => used.has(k)))});
+  return {me: data.me, msgs, media: Object.fromEntries(Object.entries(data.media).filter(([k]) => used.has(k)))};
+}
+const exportSite = () => download(copyData(), key, salt, 'amader-kotha-editor.html');
+async function download(payload, withKey, withSalt, name) {
+  const v = await seal(payload, withKey, withSalt);
   const json = JSON.stringify({salt: v.salt, iter: v.iter, iv: await toB64(v.iv), ct: await toB64(v.ct)});
   const page = SOURCE.replace(/(<script type="application\/json" id="embedded">)[^<]*/, (_, open) => open + json);
   const url = URL.createObjectURL(new Blob([page], {type: 'text/html'}));
-  h('a', {href: url, download: 'amader-kotha.html'}).click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  h('a', {href: url, download: name}).click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   toast('কপি নামানো হয়েছে');
 }
-
 if (!globalThis.crypto?.subtle) app.replaceChildren(h('div', {class: 'gate'}, h('h1', {}, 'এখানে লক কাজ করবে না'), h('p', {}, 'সাইটটি https ঠিকানায় অথবা সরাসরি ফাইল হিসেবে খুলুন।')));
 else loadVault().then(v => v ? gateLogin(v) : gateSetup());
 </script>
