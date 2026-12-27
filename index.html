@@ -40,6 +40,9 @@ main{max-width:960px;margin:auto;padding:1.6rem 1rem 4rem}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin:1.4rem 0}
 .facts>*{background:var(--card);padding:1rem;border:0;border-radius:0;text-align:start;display:block}.facts button:hover{background:var(--bg)}.facts.four>*>span{display:block}
 .badge{display:inline-block;margin-inline-start:.5rem;padding:.05rem .5rem;border-radius:6px;background:var(--mark);color:#17303b;font-size:.8rem}
+a{color:inherit}strong a{text-decoration:none}nav .edit-start{margin-inline-start:.9rem;position:relative;overflow:visible}nav .edit-start::before{content:"";position:absolute;left:-.55rem;top:25%;height:50%;border-left:2px solid var(--line)}
+.pages{list-style:none;margin:0 0 1rem;padding:0}.pages li{display:flex;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line)}.pages b{flex:0 0 5.5rem}
+.door{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin-top:1rem;text-decoration:none}.door:hover{border-color:var(--mark)}.door b{display:block;font-size:1.35rem}.door.first{background:var(--me);border-color:var(--me);color:var(--meink)}
 .seg{display:flex;gap:.3rem;flex-wrap:wrap}.seg [aria-pressed=true]{background:var(--me);border-color:var(--me);color:var(--meink);font-weight:700}
 .caltwo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.4rem}
 .calhead{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem}
@@ -159,10 +162,18 @@ async function derive(pass, saltBytes, iter) {
   const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: saltBytes, iterations: iter}, raw, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
 }
-async function seal(obj, withKey = key, withSalt = salt) {
+const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+async function seal(obj, withKey = key, withSalt = salt, pack = false) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, withKey, new TextEncoder().encode(JSON.stringify(obj)));
-  return {salt: withSalt, iter: ITER, iv, ct};
+  let plain = new TextEncoder().encode(JSON.stringify(obj));
+  if (pack) plain = await pipe(plain, new CompressionStream('gzip'));
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, withKey, plain);
+  return {salt: withSalt, iter: ITER, iv, ct, at: Date.now()};
+}
+async function unseal(v, k) {
+  let plain = new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: v.iv}, k, v.ct));
+  if (v.z) plain = await pipe(plain, new DecompressionStream('gzip'));
+  return JSON.parse(new TextDecoder().decode(plain));
 }
 function db(mode, fn) {
   return new Promise((ok, no) => {
@@ -178,8 +189,9 @@ function db(mode, fn) {
 }
 async function loadVault() {
   const local = await db('readonly', s => s.get(SLOT)).catch(() => null);
-  if (local) return local;
-  return embedded && {salt: embedded.salt, iter: embedded.iter, iv: fromB64(embedded.iv), ct: fromB64(embedded.ct)};
+  // A newly published page wins over an older save in this browser.
+  if (local && (local.at || 0) >= (embedded?.at || 0)) return local;
+  return embedded && {salt: embedded.salt, iter: embedded.iter, z: embedded.z, iv: fromB64(embedded.iv), ct: fromB64(embedded.ct)};
 }
 function saveNow() {
   clearTimeout(saveTimer); saveTimer = 0;
@@ -301,13 +313,13 @@ function nameChecks(target) {
 function gateLogin(vault) {
   const pass = h('input', {type: 'password', autocomplete: 'current-password', id: 'pass'});
   const err = h('p', {class: 'err', role: 'alert'}), btn = h('button', {class: 'main'}, 'খুলুন');
-  app.replaceChildren(h('div', {class: 'gate'}, h('h1', {}, 'আমাদের কথা'), h('p', {class: 'soft'}, 'চ্যাটটি লক করা আছে। দেখতে পাসওয়ার্ড দিন।'),
+  app.replaceChildren(h('div', {class: 'gate'}, embedded?.site && h('p', {}, h('a', {href: MAIN_PAGE}, '← মূল পাতা')),
+    h('h1', {}, {viewer: 'চ্যাট দেখুন', editor: 'এডিটর'}[embedded?.role] || 'আমাদের কথা'), h('p', {class: 'soft'}, 'চ্যাটটি লক করা আছে। দেখতে পাসওয়ার্ড দিন।'),
     h('form', {class: 'panel', onsubmit: async e => {
       e.preventDefault(); btn.disabled = true; err.textContent = 'খোলা হচ্ছে…';
       try {
         const k = await derive(pass.value, fromB64(vault.salt), vault.iter);
-        const plain = await crypto.subtle.decrypt({name: 'AES-GCM', iv: vault.iv}, k, vault.ct);
-        data = JSON.parse(new TextDecoder().decode(plain)); key = k; salt = vault.salt; touch(); render();
+        data = await unseal(vault, k); key = k; salt = vault.salt; view = viewFromURL(); touch(); render();
       } catch { err.textContent = 'পাসওয়ার্ড মেলেনি। আবার চেষ্টা করুন।'; btn.disabled = false; pass.select(); }
     }}, h('label', {class: 'f'}, 'পাসওয়ার্ড', pass), btn, err),
     !embedded && h('p', {style: 'margin-top:1.5rem'}, h('button', {onclick: async () => {
@@ -353,16 +365,23 @@ function demo() {
 }
 
 /* ---------- pages ---------- */
-const VIEWS = {home: ['শুরু', home], chat: ['চ্যাট', chat], fav: ['প্রিয়', fav], stats: ['হিসাব', stats], quiz: ['কে বলেছিল?', quiz], set: ['সেটিংস', settings]};
+const VIEWS = {home: ['শুরু', home], chat: ['চ্যাট', chat], fav: ['প্রিয়', fav], stats: ['হিসাব', stats], quiz: ['কে বলেছিল?', quiz], add: ['যোগ করুন', addPage], pub: ['প্রকাশ', publishPage], set: ['সেটিংস', settings]};
+const EDIT_VIEWS = ['add', 'pub', 'set'], MAIN_PAGE = '../index.html';
+// Each section has its own address (#chat, #stats), so the browser's back button works.
+const viewFromURL = () => { const v = location.hash.slice(1); return Object.hasOwn(VIEWS, v) ? v : 'home'; };
+addEventListener('popstate', () => { if (data) { view = viewFromURL(); scrollTo(0, 0); render(); } });
+async function leave(e) { e.preventDefault(); await (saveTimer ? saveNow() : saving).catch(() => {}); location.href = MAIN_PAGE; }
 function render(arg) {
-  const ro = readOnly(); if (ro && view === 'set') view = 'home';
+  const ro = readOnly(); if (ro && EDIT_VIEWS.includes(view)) view = 'home';
   const main = h('main');
-  app.replaceChildren(h('header', {}, h('div', {class: 'bar'}, h('strong', {}, 'আমাদের কথা', ro && h('span', {class: 'badge'}, 'ভিউয়ার')),
-    h('nav', {'aria-label': 'পাতা'}, Object.entries(VIEWS).filter(([k]) => !ro || k !== 'set').map(([k, v]) => h('button', {'aria-current': k === view ? 'page' : 'false', onclick: () => go(k)}, v[0]))),
-    preview ? h('button', {class: 'main', onclick: () => { preview = false; go('set'); }}, 'এডিটরে ফিরুন') : h('button', {onclick: lock}, key ? 'লক করুন' : 'নমুনা বন্ধ করুন'))), main);
+  app.replaceChildren(h('header', {}, h('div', {class: 'bar'}, h('strong', {}, embedded?.site ? h('a', {href: MAIN_PAGE, onclick: leave}, 'আমাদের কথা') : 'আমাদের কথা', h('span', {class: 'badge'}, ro ? 'ভিউয়ার' : 'এডিটর')),
+    h('nav', {'aria-label': 'পাতা'}, Object.entries(VIEWS).filter(([k]) => !ro || !EDIT_VIEWS.includes(k)).map(([k, v]) => h('button', {class: k === 'add' ? 'edit-start' : '', 'aria-current': k === view ? 'page' : 'false', onclick: () => go(k)}, v[0]))),
+    preview ? h('button', {class: 'main', onclick: () => { preview = false; go('pub'); }}, 'এডিটরে ফিরুন') : h('button', {onclick: lock}, key ? 'লক করুন' : 'নমুনা বন্ধ করুন'))), main);
+  const nav = app.querySelector('nav'), tab = nav.querySelector('[aria-current=page]');
+  nav.scrollLeft = tab.offsetLeft - nav.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
   VIEWS[view][1](main, arg);
 }
-function go(v, arg) { view = v; scrollTo(0, 0); render(arg); }
+function go(v, arg) { if (v !== view) try { history.pushState(null, '', '#' + v); } catch {} view = v; scrollTo(0, 0); render(arg); }
 const isKind = (p, kind) => !!data.media[p]?.startsWith('data:' + kind);
 const soundURL = new Map();
 function sounds(m) {
@@ -382,7 +401,7 @@ function body(m) {
 const empty = s => h('p', {class: 'panel'}, s);
 
 function home(el) {
-  const a = shown(); if (!a.length) return el.append(empty('দেখানোর মতো মেসেজ নেই। সেটিংস থেকে চ্যাট যোগ করুন।'));
+  const a = shown(); if (!a.length) return el.append(empty('দেখানোর মতো মেসেজ নেই। "যোগ করুন" পাতা থেকে চ্যাট দিন।'));
   const days = new Set(a.map(m => new Date(m.t).toDateString())).size, card = h('div');
   const memory = () => {
     const m = pick(a.filter(m => m.x.length > 12 || m.p.some(p => data.media[p]))) || pick(a);
@@ -577,57 +596,106 @@ function quiz(el) {
   };
   next();
 }
-function settings(el) {
-  const hidden = data.msgs.filter(m => m.h).length, info = h('p', {class: 'err', role: 'status'});
-  el.append(h('h1', {}, 'সেটিংস'),
-    h('div', {class: 'panel'}, h('h2', {}, 'আরও চ্যাট, ছবি বা ভয়েস যোগ করুন'), h('p', {class: 'soft'}, 'একই মেসেজ দুবার দিলে একবারই থাকবে।'), picker(async files => {
+function addPage(el) {
+  const info = h('p', {class: 'err', role: 'status'});
+  el.append(h('h1', {}, 'চ্যাট, ছবি ও ভয়েস যোগ করুন'),
+    h('div', {class: 'facts'}, [[data.msgs.length, 'মেসেজ'], [count(data.media, 'image'), 'ছবি'], [count(data.media, 'audio'), 'ভয়েস']].map(([v, l]) => h('div', {}, h('b', {}, n(v)), l))),
+    h('div', {class: 'panel'}, h('p', {class: 'soft'}, 'একই মেসেজ দুবার দিলে একবারই থাকবে।'), picker(async files => {
       info.textContent = 'পড়া হচ্ছে…'; const r = await addFiles(files, data); save(); render(); toast([n(r.added) + 'টি মেসেজ, ' + n(r.photos) + 'টি ছবি ও ' + n(r.voices) + 'টি ভয়েস যোগ হয়েছে।', ...r.notes].join(' '));
-    }), info),
+    }), info));
+}
+function settings(el) {
+  const hidden = data.msgs.filter(m => m.h).length;
+  el.append(h('h1', {}, 'সেটিংস'),
     h('div', {class: 'panel'}, h('h2', {}, 'আপনার নাম'), nameChecks(data)),
     h('div', {class: 'panel'}, h('h2', {}, 'লুকানো মেসেজ: ' + n(hidden) + 'টি'), h('button', {disabled: !hidden, onclick: () => { data.msgs.forEach(m => delete m.h); save(); render(); }}, 'সব ফিরিয়ে আনুন')),
-    viewerPanel(),
-    h('div', {class: 'panel'}, h('h2', {}, 'এডিটর কপি'), h('p', {}, 'নিজের অন্য ডিভাইসের জন্য। আপনার নিজের পাসওয়ার্ডে খোলে এবং সব কিছু বদলানো যায়, তাই অন্য কাউকে দেবেন না। লুকানো মেসেজ এতে থাকবে না।'),
-      h('button', {disabled: !key, onclick: exportSite}, 'এডিটর কপি নামান')),
+    ...(key ? [passwordPanel()] : []),
     key && h('div', {class: 'panel'}, h('h2', {}, 'সব মুছুন'), h('p', {}, 'এই ব্রাউজারে রাখা চ্যাট মুছে যাবে। আপনার আসল JSON ফাইল থাকবে।'), h('button', {onclick: async () => {
       if (!confirm('এই ব্রাউজার থেকে চ্যাট মুছে ফেলবেন? এটি ফেরানো যাবে না।')) return;
       clearTimeout(saveTimer); saveTimer = 0; await saving.catch(() => {}); await db('readwrite', s => s.delete(SLOT)); location.reload();
     }}, 'চ্যাট মুছুন')));
 }
-function viewerPanel() {
-  const v1 = h('input', {type: 'password', autocomplete: 'new-password', id: 'v1'}), v2 = h('input', {type: 'password', autocomplete: 'new-password', id: 'v2'});
-  const err = h('p', {class: 'err', role: 'alert'}), btn = h('button', {class: 'main', disabled: !key}, 'ভিউয়ার কপি নামান');
+const passField = (id, label, auto = 'new-password') => { const i = h('input', {type: 'password', autocomplete: auto, id}); return [i, h('label', {class: 'f'}, label, i)]; };
+const passProblem = (a, b) => a.length < MIN_PASS ? 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।' : a !== b ? 'দুটি পাসওয়ার্ড মেলেনি।' : '';
+function passwordPanel() {
+  const [old, l0] = passField('old', 'এখনকার পাসওয়ার্ড', 'current-password'), [a, l1] = passField('n1', 'নতুন পাসওয়ার্ড'), [b, l2] = passField('n2', 'নতুনটি আবার লিখুন');
+  const err = h('p', {class: 'err', role: 'alert'}), btn = h('button', {}, 'পাসওয়ার্ড বদলান');
   return h('form', {class: 'panel', onsubmit: async e => {
-    e.preventDefault();
-    if (v1.value.length < MIN_PASS) return err.textContent = 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।';
-    if (v1.value !== v2.value) return err.textContent = 'দুটি পাসওয়ার্ড মেলেনি।';
-    btn.disabled = true; err.textContent = 'কপি বানানো হচ্ছে…';
+    e.preventDefault(); const bad = passProblem(a.value, b.value); if (bad) return err.textContent = bad;
+    btn.disabled = true; err.textContent = 'বদলানো হচ্ছে…'; const before = [key, salt];
+    try {
+      if (!await isOwnPassword(old.value)) return err.textContent = 'এখনকার পাসওয়ার্ড মেলেনি।';
+      const sb = crypto.getRandomValues(new Uint8Array(16)), k = await derive(a.value, sb, ITER), s = await toB64(sb);
+      await saving.catch(() => {}); key = k; salt = s; await saveNow();
+      old.value = a.value = b.value = err.textContent = ''; toast('এডিটরের পাসওয়ার্ড বদলানো হয়েছে');
+    } catch { [key, salt] = before; err.textContent = 'বদলানো যায়নি। আগের পাসওয়ার্ডই আছে।'; }
+    finally { btn.disabled = false; }
+  }}, h('h2', {}, 'এডিটরের পাসওয়ার্ড'), l0, l1, l2, btn, err);
+}
+function publishPage(el) {
+  const [v1, l1] = passField('v1', 'ভিউয়ারের পাসওয়ার্ড'), [v2, l2] = passField('v2', 'আবার লিখুন'), err = h('p', {class: 'err', role: 'alert'});
+  const site = h('button', {class: 'main', value: 'site', disabled: !key}, 'পুরো ওয়েবসাইট নামান (ZIP)'), one = h('button', {value: 'one', disabled: !key}, 'শুধু ভিউয়ার পাতা');
+  const publish = async e => {
+    e.preventDefault(); const bad = passProblem(v1.value, v2.value); if (bad) return err.textContent = bad;
+    const all = e.submitter?.value !== 'one'; site.disabled = one.disabled = true; err.textContent = 'তৈরি হচ্ছে, একটু সময় লাগতে পারে…';
     try {
       if (await isOwnPassword(v1.value)) return err.textContent = 'এটি আপনার নিজের পাসওয়ার্ড। ভিউয়ারের জন্য আলাদা একটি দিন।';
-      const sb = crypto.getRandomValues(new Uint8Array(16));
-      await download({...copyData(), ro: true}, await derive(v1.value, sb, ITER), await toB64(sb), 'amader-kotha-viewer.html');
+      const sb = crypto.getRandomValues(new Uint8Array(16)), vk = await derive(v1.value, sb, ITER), vs = await toB64(sb), seen = {...viewerData(), ro: true};
+      if (all) offer(zip([['index.html', landing()], ['viewer/index.html', await makePage(seen, vk, vs, {site: 1, role: 'viewer'})], ['editor/index.html', await makePage(data, key, salt, {site: 1, role: 'editor'})]]), 'amader-kotha-site.zip');
+      else offer(new Blob([await makePage(seen, vk, vs, {role: 'viewer'})], {type: 'text/html'}), 'amader-kotha-viewer.html');
       v1.value = v2.value = err.textContent = '';
-    } catch { err.textContent = 'কপি বানানো যায়নি। আবার চেষ্টা করুন।'; }
-    finally { btn.disabled = false; }
-  }}, h('h2', {}, 'ভিউয়ার কপি'), h('p', {}, 'অন্যকে দেওয়ার জন্য। আলাদা পাসওয়ার্ডে খুলবে, শুধু দেখা যাবে, কিছু বদলানো যাবে না। লুকানো মেসেজ এতে থাকবে না।'),
-    h('p', {}, h('button', {type: 'button', onclick: () => { preview = true; go('home'); }}, 'ভিউয়ার কেমন দেখবে')),
-    h('label', {class: 'f'}, 'ভিউয়ারের পাসওয়ার্ড', v1), h('label', {class: 'f'}, 'আবার লিখুন', v2), btn, err);
+    } catch { err.textContent = 'তৈরি করা যায়নি। আবার চেষ্টা করুন।'; }
+    finally { site.disabled = one.disabled = false; }
+  };
+  el.append(h('h1', {}, 'ওয়েবসাইট প্রকাশ করুন'), h('p', {}, 'একটি ওয়েবসাইটে তিনটি আলাদা পাতা তৈরি হবে:'),
+    h('ul', {class: 'pages'}, [['মূল পাতা', 'এখান থেকে ভিউয়ার বা এডিটরে যাওয়া যায়'], ['/viewer', 'শুধু দেখা যায়, ভিউয়ারের পাসওয়ার্ডে খোলে'], ['/editor', 'সব বদলানো যায়, আপনার পাসওয়ার্ডে খোলে']].map(([p, d]) => h('li', {}, h('b', {}, p), h('span', {}, d)))),
+    h('p', {}, h('button', {onclick: () => { preview = true; go('home'); }}, 'ভিউয়ার কেমন দেখবে')),
+    h('form', {class: 'panel', onsubmit: publish}, h('h2', {}, 'ভিউয়ারের পাসওয়ার্ড দিন'),
+      h('p', {class: 'soft'}, 'অনলাইনে রাখলে দুটি পাসওয়ার্ডই শক্ত হওয়া দরকার, ১৫ অক্ষর বা বেশি। এডিটরেরটা সেটিংস থেকে বদলানো যায়।'), l1, l2, h('div', {class: 'row'}, site, one), err),
+    h('div', {class: 'panel'}, h('h2', {}, 'এডিটরে কিছু বদলানোর পর'), h('p', {}, 'ভিউয়ার পাতা নিজে থেকে বদলায় না। এখান থেকে নতুন ZIP নামিয়ে হোস্টিংয়ে আবার তুলুন।'),
+      h('p', {}, 'লুকানো মেসেজ ভিউয়ার পাতায় যায় না, তবে এডিটর পাতায় লক করা অবস্থায় থাকে।')));
 }
 async function isOwnPassword(pass) {
   const test = await seal('x');
   try { await crypto.subtle.decrypt({name: 'AES-GCM', iv: test.iv}, await derive(pass, fromB64(salt), ITER), test.ct); return true; } catch { return false; }
 }
-function copyData() {
+function viewerData() {
   const msgs = shown(), used = new Set(msgs.flatMap(m => m.p));
   return {me: data.me, msgs, media: Object.fromEntries(Object.entries(data.media).filter(([k]) => used.has(k)))};
 }
-const exportSite = () => download(copyData(), key, salt, 'amader-kotha-editor.html');
-async function download(payload, withKey, withSalt, name) {
-  const v = await seal(payload, withKey, withSalt);
-  const json = JSON.stringify({salt: v.salt, iter: v.iter, iv: await toB64(v.iv), ct: await toB64(v.ct)});
-  const page = SOURCE.replace(/(<script type="application\/json" id="embedded">)[^<]*/, (_, open) => open + json);
-  const url = URL.createObjectURL(new Blob([page], {type: 'text/html'}));
+async function makePage(payload, withKey, withSalt, extra) {
+  const v = await seal(payload, withKey, withSalt, true);
+  const json = JSON.stringify({...extra, salt: v.salt, iter: v.iter, at: v.at, z: 1, iv: await toB64(v.iv), ct: await toB64(v.ct)});
+  return SOURCE.replace(/(<script type="application\/json" id="embedded">)[^<]*/, (_, open) => open + json);
+}
+function landing() {
+  const styles = SOURCE.slice(SOURCE.indexOf('<style>'), SOURCE.indexOf('</head>'));
+  return `<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'">
+<title>আমাদের কথা</title>${styles}</head><body><main class="gate"><h1>আমাদের কথা</h1><p>কোন পাতায় যাবেন?</p>
+<a class="door first" href="viewer/index.html"><b>চ্যাট দেখুন</b><span>ভিউয়ারের পাসওয়ার্ড দিয়ে খুলুন</span></a>
+<a class="door" href="editor/index.html"><b>এডিটর</b><span>চ্যাট যোগ করা বা বদলানোর জন্য, মালিকের পাসওয়ার্ড লাগবে</span></a></main></body></html>`;
+}
+function offer(blob, name) {
+  const url = URL.createObjectURL(blob);
   h('a', {href: url, download: name}).click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast('কপি নামানো হয়েছে');
+  toast(name + ' নামানো হয়েছে');
+}
+// A plain ZIP without compression; the pages inside are already compressed.
+const CRC = Uint32Array.from({length: 256}, (_, c) => { for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let at = 0, size = 0;
+  const record = (len, fields) => { const d = new DataView(new ArrayBuffer(len)); for (const [pos, bytes, v] of fields) bytes === 4 ? d.setUint32(pos, v, true) : d.setUint16(pos, v, true); return d.buffer; };
+  for (const [name, text] of files) {
+    const nm = enc.encode(name), body = enc.encode(text), len = body.length; let c = -1;
+    for (let i = 0; i < len; i++) c = CRC[(c ^ body[i]) & 255] ^ (c >>> 8);
+    c = ~c >>> 0;
+    parts.push(record(30, [[0, 4, 0x04034b50], [4, 2, 20], [6, 2, 0x800], [12, 2, 0x21], [14, 4, c], [18, 4, len], [22, 4, len], [26, 2, nm.length]]), nm, body);
+    central.push(record(46, [[0, 4, 0x02014b50], [4, 2, 20], [6, 2, 20], [8, 2, 0x800], [14, 2, 0x21], [16, 4, c], [20, 4, len], [24, 4, len], [28, 2, nm.length], [42, 4, at]]), nm);
+    at += 30 + nm.length + len; size += 46 + nm.length;
+  }
+  return new Blob([...parts, ...central, record(22, [[0, 4, 0x06054b50], [8, 2, files.length], [10, 2, files.length], [12, 4, size], [16, 4, at]])], {type: 'application/zip'});
 }
 if (!globalThis.crypto?.subtle) app.replaceChildren(h('div', {class: 'gate'}, h('h1', {}, 'এখানে লক কাজ করবে না'), h('p', {}, 'সাইটটি https ঠিকানায় অথবা সরাসরি ফাইল হিসেবে খুলুন।')));
 else loadVault().then(v => v ? gateLogin(v) : gateSetup());
