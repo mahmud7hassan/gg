@@ -1,308 +1,1517 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="bn" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>মাহমুদ ও ফাবিহা — স্মৃতির পাতা</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    body {
-      font-family: 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-    }
-    .glass {
-      background: rgba(30, 41, 59, 0.78);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-    }
-  </style>
-</head>
-<body class="min-h-screen">
-  <!-- Password Lock Screen -->
-  <div id="lockScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4">
-    <div class="glass w-full max-w-md rounded-2xl p-6 shadow-2xl text-center">
-      <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/20 text-rose-400 text-2xl">🔒</div>
-      <h1 class="text-xl font-bold text-white">মাহমুদ ও ফাবিহা — স্মৃতির পাতা</h1>
-      <p class="mt-1 text-sm text-slate-300">এই ব্যক্তিগত আর্কাইভ দেখতে পাসওয়ার্ড দিন</p>
-      <form id="unlockForm" class="mt-5 space-y-3">
-        <input id="passInput" type="password" placeholder="পাসওয়ার্ড (ডিফল্ট: 2026)" required
-          class="w-full rounded-xl border border-slate-600 bg-slate-900 px-4 py-2.5 text-center text-white focus:border-rose-400 focus:outline-none" />
-        <button type="submit" class="w-full rounded-xl bg-rose-500 py-2.5 font-semibold text-white hover:bg-rose-600 transition">
-          আনলক করুন
-        </button>
-      </form>
-      <p id="lockError" class="mt-2 hidden text-sm text-rose-400">ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।</p>
-    </div>
-  </div>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>স্মৃতি — Messenger Memory Archive</title>
 
-  <!-- Main App -->
-  <div id="app" class="hidden mx-auto max-w-6xl px-4 py-6">
-    <header class="glass mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4">
-      <div>
-        <h1 class="text-2xl font-bold text-white">মাহমুদ ও ফাবিহা</h1>
-        <p class="text-sm text-slate-300">ব্যক্তিগত চ্যাট আর্কাইভ, টাইমলাইন ও অ্যানালিটিক্স</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <label class="cursor-pointer rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
-          JSON আপলোড
-          <input id="jsonInput" type="file" accept=".json" multiple class="hidden" />
-        </label>
-        <button id="lockBtn" class="rounded-xl border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 transition">
-          লক করুন
-        </button>
-      </div>
-    </header>
+    <!-- Google Fonts: Hind Siliguri (Bengali) & Inter (English/UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Tabs -->
-    <nav class="mb-6 flex flex-wrap gap-2">
-      <button data-tab="dashboard" class="tab-btn rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white">ড্যাশবোর্ড</button>
-      <button data-tab="timeline" class="tab-btn rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-300">টাইমলাইন</button>
-      <button data-tab="chat" class="tab-btn rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-300">চ্যাট এক্সপ্লোরার</button>
-      <button data-tab="saved" class="tab-btn rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-300">প্রিয় মেসেজ</button>
-    </nav>
-
-    <!-- Dashboard -->
-    <section id="tab-dashboard" class="space-y-6">
-      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div class="glass rounded-2xl p-4">
-          <div class="text-xs text-slate-400">মোট মেসেজ</div>
-          <div id="statTotal" class="mt-1 text-2xl font-bold text-rose-400">০</div>
-        </div>
-        <div class="glass rounded-2xl p-4">
-          <div class="text-xs text-slate-400">মাহমুদ</div>
-          <div id="statMahmud" class="mt-1 text-2xl font-bold text-sky-400">০</div>
-        </div>
-        <div class="glass rounded-2xl p-4">
-          <div class="text-xs text-slate-400">ফাবিহা</div>
-          <div id="statFabiha" class="mt-1 text-2xl font-bold text-amber-400">০</div>
-        </div>
-        <div class="glass rounded-2xl p-4">
-          <div class="text-xs text-slate-400">সক্রিয় দিন</div>
-          <div id="statDays" class="mt-1 text-2xl font-bold text-emerald-400">০</div>
-        </div>
-      </div>
-
-      <div class="glass rounded-2xl p-5">
-        <h2 class="mb-3 text-lg font-semibold">মাসভিত্তিক মেসেজ গ্রাফ</h2>
-        <canvas id="monthlyChart" height="100"></canvas>
-      </div>
-    </section>
-
-    <!-- Timeline -->
-    <section id="tab-timeline" class="hidden space-y-3">
-      <div id="timelineList" class="space-y-3"></div>
-    </section>
-
-    <!-- Chat Explorer -->
-    <section id="tab-chat" class="hidden space-y-4">
-      <div class="glass flex flex-wrap gap-3 rounded-2xl p-4">
-        <input id="searchInput" type="text" placeholder="মেসেজ খুঁজুন..."
-          class="flex-1 min-w-[200px] rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-white focus:border-rose-400 focus:outline-none" />
-        <select id="senderFilter" class="rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-white">
-          <option value="all">সবাই</option>
-          <option value="মাহমুদ">মাহমুদ</option>
-          <option value="ফাবিহা">ফাবিহা</option>
-        </select>
-      </div>
-      <div id="chatList" class="space-y-2.5"></div>
-    </section>
-
-    <!-- Saved -->
-    <section id="tab-saved" class="hidden space-y-3">
-      <div id="savedList" class="space-y-2.5"></div>
-    </section>
-  </div>
-
-  <script>
-    const PASSCODE = "2026";
-    const bnDigits = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
-
-    function fixMojibake(str) {
-      if (!str) return "";
-      try {
-        const bytes = Uint8Array.from([...str].map(c => c.charCodeAt(0)));
-        const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-        return decoded.includes("\ufffd") ? str : decoded;
-      } catch {
-        return str;
-      }
-    }
-
-    let messages = [
-      { id: "1", sender: "মাহমুদ", text: "কেমন আছো ফাবিহা? আজকের দিনটা কেমন কাটলো?", ts: new Date("2026-12-10T20:15:00").getTime(), starred: true },
-      { id: "2", sender: "ফাবিহা", text: "আলহামদুলিল্লাহ ভালো, মাহমুদ। আপনার ক্লাস কেমন ছিল?", ts: new Date("2026-12-10T20:18:00").getTime(), starred: true },
-      { id: "3", sender: "মাহমুদ", text: "এই তো, স্মৃতির পাতাটা গুছিয়ে রাখছি।", ts: new Date("2026-12-11T21:05:00").getTime(), starred: false }
-    ];
-
-    let chartInstance = null;
-
-    // Auth
-    const lockScreen = document.getElementById("lockScreen");
-    const app = document.getElementById("app");
-    const unlockForm = document.getElementById("unlockForm");
-    const lockError = document.getElementById("lockError");
-
-    if (sessionStorage.getItem("chat_unlocked") === "1") {
-      lockScreen.classList.add("hidden");
-      app.classList.remove("hidden");
-    }
-
-    unlockForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (document.getElementById("passInput").value === PASSCODE) {
-        sessionStorage.setItem("chat_unlocked", "1");
-        lockScreen.classList.add("hidden");
-        app.classList.remove("hidden");
-        renderAll();
-      } else {
-        lockError.classList.remove("hidden");
-      }
-    });
-
-    document.getElementById("lockBtn").addEventListener("click", () => {
-      sessionStorage.removeItem("chat_unlocked");
-      app.classList.add("hidden");
-      lockScreen.classList.remove("hidden");
-      document.getElementById("passInput").value = "";
-      lockError.classList.add("hidden");
-    });
-
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => {
-          b.className = "tab-btn rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-300";
-        });
-        btn.className = "tab-btn rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white";
-        ["dashboard", "timeline", "chat", "saved"].forEach(t => {
-          document.getElementById("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab);
-        });
-      });
-    });
-
-    // JSON Upload (supports multiple message_*.json)
-    document.getElementById("jsonInput").addEventListener("change", async (e) => {
-      const files = [...e.target.files];
-      if (!files.length) return;
-      const parsed = [];
-      for (const file of files) {
-        const text = await file.text();
-        const data = JSON.parse(text);
-        const list = Array.isArray(data.messages) ? data.messages : [];
-        list.forEach((m, idx) => {
-          const content = fixMojibake(m.content || "");
-          if (!content) return;
-          const rawSender = fixMojibake(m.sender_name || "");
-          const sender = rawSender.toLowerCase().includes("mahmud") || rawSender.includes("মাহমুদ")
-            ? "মাহমুদ"
-            : (rawSender.toLowerCase().includes("fabiha") || rawSender.includes("ফাবিহা") ? "ফাবিহা" : (rawSender || "অজানা"));
-          parsed.push({
-            id: `${file.name}-${m.timestamp_ms || idx}-${idx}`,
-            sender,
-            text: content,
-            ts: m.timestamp_ms || Date.now(),
-            starred: false
-          });
-        });
-      }
-      if (parsed.length) {
-        messages = parsed.sort((a, b) => a.ts - b.ts);
-        renderAll();
-      }
-    });
-
-    function toggleStar(id) {
-      messages = messages.map(m => m.id === id ? { ...m, starred: !m.starred } : m);
-      renderAll();
-    }
-
-    function renderStats() {
-      const mahmudCount = messages.filter(m => m.sender === "মাহমুদ").length;
-      const fabihaCount = messages.filter(m => m.sender === "ফাবিহা").length;
-      const days = new Set(messages.map(m => new Date(m.ts).toISOString().slice(0, 10))).size;
-
-      document.getElementById("statTotal").textContent = bnDigits(messages.length);
-      document.getElementById("statMahmud").textContent = bnDigits(mahmudCount);
-      document.getElementById("statFabiha").textContent = bnDigits(fabihaCount);
-      document.getElementById("statDays").textContent = bnDigits(days);
-
-      const monthMap = {};
-      messages.forEach(m => {
-        const d = new Date(m.ts);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-        monthMap[key] = (monthMap[key] || 0) + 1;
-      });
-      const labels = Object.keys(monthMap).sort();
-      const values = labels.map(k => monthMap[k]);
-
-      const ctx = document.getElementById("monthlyChart");
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
-        type: "bar",
-        data: {
-          labels,
-          datasets: [{ label: "মেসেজ সংখ্যা", data: values, backgroundColor: "#f43f5e", borderRadius: 8 }]
-        },
-        options: {
-          plugins: { legend: { labels: { color: "#e2e8f0" } } },
-          scales: {
-            x: { ticks: { color: "#cbd5e1" } },
-            y: { ticks: { color: "#cbd5e1" } }
-          }
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Hind Siliguri"', '"Inter"', 'system-ui', 'sans-serif'],
+                        inter: ['"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        pitch: '#000000',
+                        surface: '#0a0a0c',
+                        surfaceLight: '#121216',
+                        borderDark: '#222226',
+                    }
+                }
+            }
         }
-      });
-    }
+    </script>
 
-    function renderChat() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const sender = document.getElementById("senderFilter").value;
-      const filtered = messages.filter(m =>
-        (sender === "all" || m.sender === sender) &&
-        (!q || m.text.toLowerCase().includes(q) || m.sender.toLowerCase().includes(q))
-      );
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
 
-      document.getElementById("chatList").innerHTML = filtered.slice(0, 200).map(m => `
-        <div class="glass flex items-start justify-between gap-3 rounded-xl p-3.5">
-          <div>
-            <div class="text-xs font-semibold text-rose-300">${m.sender} · ${new Date(m.ts).toLocaleString("bn-BD")}</div>
-            <p class="mt-1 text-sm text-slate-100 whitespace-pre-wrap">${m.text}</p>
-          </div>
-          <button onclick="toggleStar('${m.id}')" class="text-lg ${m.starred ? "text-amber-400" : "text-slate-500"}">★</button>
+    <!-- Minimal Custom Styles for Scrollbars & Animations -->
+    <style>
+        html, body {
+            background-color: #000000;
+            color: #f4f4f5;
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom Sleek Dark Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+
+        /* Wrong Password Shake Animation */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Subtle Fade In */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+
+        /* Search Highlight */
+        mark.search-hl {
+            background-color: rgba(251, 191, 36, 0.35);
+            color: #fef3c7;
+            padding: 0 2px;
+            border-radius: 3px;
+        }
+
+        /* Glassmorphism Utility */
+        .glass {
+            background: rgba(10, 10, 12, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        /* Hide date picker icon inversion on dark mode */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-pitch text-zinc-100 min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- ===================================================================== -->
+    <!-- TOAST NOTIFICATION CONTAINER                                          -->
+    <!-- ===================================================================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. LOCK SCREEN (PASSWORD PROTECTION)                                  -->
+    <!-- ===================================================================== -->
+    <section id="lock-screen" class="fixed inset-0 z-50 bg-pitch flex items-center justify-center p-4 transition-opacity duration-300">
+        <!-- Subtle ambient glow -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] h-[320px] sm:w-[480px] sm:h-[480px] bg-indigo-600/10 rounded-full blur-[120px]"></div>
         </div>
-      `).join("") || `<p class="text-sm text-slate-400">কোনো মেসেজ পাওয়া যায়নি।</p>`;
-    }
 
-    function renderTimelineAndSaved() {
-      const starred = messages.filter(m => m.starred);
-      document.getElementById("timelineList").innerHTML = starred.map(m => `
-        <div class="glass rounded-xl border-l-4 border-rose-500 p-4">
-          <div class="text-xs text-slate-400">${new Date(m.ts).toLocaleDateString("bn-BD")} · ${m.sender}</div>
-          <p class="mt-1 text-sm text-slate-100">${m.text}</p>
+        <div id="lock-card" class="relative w-full max-w-sm bg-surface border border-borderDark rounded-3xl p-7 sm:p-8 shadow-2xl flex flex-col items-center text-center">
+            <div class="w-14 h-14 rounded-2xl bg-surfaceLight border border-borderDark flex items-center justify-center mb-5 shadow-inner">
+                <i data-lucide="lock" class="w-6 h-6 text-indigo-400"></i>
+            </div>
+            
+            <h1 class="text-2xl font-semibold tracking-tight text-white mb-1">স্মৃতি আর্কাইভ</h1>
+            <p class="text-sm text-zinc-400 mb-7">ব্যক্তিগত কথোপকথন দেখতে পাসকোড দিন</p>
+
+            <form id="unlock-form" class="w-full space-y-4">
+                <div class="relative">
+                    <input 
+                        type="password" 
+                        id="passcode-input" 
+                        placeholder="পাসকোড লিখুন..." 
+                        autocomplete="off"
+                        class="w-full bg-pitch border border-borderDark focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 py-3.5 pr-12 text-center text-lg tracking-widest text-white placeholder:text-zinc-600 placeholder:tracking-normal placeholder:text-sm outline-none transition-all font-inter"
+                    >
+                    <button 
+                        type="button" 
+                        id="toggle-pass-btn" 
+                        aria-label="পাসওয়ার্ড দেখুন"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-zinc-300 transition-colors rounded-xl"
+                    >
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <p id="lock-error" class="text-xs text-rose-400 hidden">ভুল পাসকোড! আবার চেষ্টা করুন।</p>
+
+                <button 
+                    type="submit" 
+                    class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white font-medium py-3.5 rounded-2xl transition-all shadow-lg shadow-indigo-950/50 flex items-center justify-center gap-2"
+                >
+                    <span>আনলক করুন</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+
+            <p class="mt-6 text-[11px] text-zinc-600 font-inter">
+                Default PIN: <span class="text-zinc-500">1234</span> (সেটিংস থেকে পরিবর্তনযোগ্য)
+            </p>
         </div>
-      `).join("") || `<p class="text-sm text-slate-400">চ্যাট এক্সপ্লোরারে ★ চাপলে সেরা মুহূর্তগুলো এখানে দেখাবে।</p>`;
+    </section>
 
-      document.getElementById("savedList").innerHTML = starred.map(m => `
-        <div class="glass rounded-xl p-3.5">
-          <div class="text-xs font-semibold text-amber-300">${m.sender}</div>
-          <p class="mt-1 text-sm text-slate-100">${m.text}</p>
+    <!-- ===================================================================== -->
+    <!-- 2. UPLOAD / WELCOME SCREEN                                            -->
+    <!-- ===================================================================== -->
+    <section id="upload-screen" class="hidden flex-1 flex flex-col items-center justify-center p-4 sm:p-6 relative min-h-screen">
+        <!-- Top-right quick lock button -->
+        <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center gap-2">
+            <button id="upload-lock-btn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface border border-borderDark hover:bg-surfaceLight text-zinc-400 hover:text-zinc-200 text-xs transition-colors">
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                <span>লক করুন</span>
+            </button>
         </div>
-      `).join("") || `<p class="text-sm text-slate-400">এখনো কোনো প্রিয় মেসেজ যুক্ত করা হয়নি।</p>`;
-    }
 
-    function renderAll() {
-      renderStats();
-      renderChat();
-      renderTimelineAndSaved();
-    }
+        <div class="w-full max-w-xl mx-auto flex flex-col items-center text-center animate-fade-in">
+            <!-- Privacy Badge -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/40 border border-emerald-800/40 text-emerald-300 text-xs mb-6">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>সম্পূর্ণ লোকাল — আপনার ফাইল কোনো সার্ভারে আপলোড হয় না।</span>
+            </div>
 
-    document.getElementById("searchInput").addEventListener("input", renderChat);
-    document.getElementById("senderFilter").addEventListener("change", renderChat);
-    renderAll();
-  </script>
+            <h2 class="text-2xl sm:text-3xl font-semibold text-white mb-2">মেসেঞ্জার চ্যাট আর্কাইভ</h2>
+            <p class="text-sm sm:text-base text-zinc-400 mb-8 max-w-md">
+                আপনার ডাউনলোড করা Messenger <span class="font-inter text-zinc-300">.json</span> ফাইল আপলোড করুন। একাধিক ফাইল (<span class="font-inter text-zinc-300">message_1.json, message_2.json</span>) একসাথে সিলেক্ট করতে পারবেন।
+            </p>
+
+            <!-- Drag & Drop Zone -->
+            <div 
+                id="drop-zone" 
+                class="w-full bg-surface border-2 border-dashed border-borderDark hover:border-indigo-500/60 hover:bg-surfaceLight/50 rounded-3xl p-8 sm:p-12 transition-all cursor-pointer group flex flex-col items-center justify-center"
+            >
+                <div class="w-16 h-16 rounded-2xl bg-surfaceLight border border-borderDark group-hover:scale-105 group-hover:border-indigo-500/40 transition-all flex items-center justify-center mb-4">
+                    <i data-lucide="upload-cloud" class="w-7 h-7 text-indigo-400"></i>
+                </div>
+                <p class="text-base font-medium text-zinc-200 mb-1">JSON ফাইল এখানে ড্র্যাগ করে ছাড়ুন</p>
+                <p class="text-xs text-zinc-500 mb-5">অথবা ক্লিক করে আপনার ডিভাইস থেকে ফাইল বেছে নিন</p>
+                
+                <span class="px-5 py-2.5 rounded-xl bg-zinc-100 text-pitch font-medium text-sm group-hover:bg-white transition-colors">
+                    ফাইল সিলেক্ট করুন (Upload JSON)
+                </span>
+                <input type="file" id="json-file-input" accept=".json,application/json" multiple class="hidden">
+            </div>
+
+            <!-- Action Row -->
+            <div class="w-full flex flex-col sm:flex-row items-center justify-center gap-3 mt-6">
+                <button 
+                    id="load-demo-btn" 
+                    class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-surface border border-borderDark hover:bg-surfaceLight hover:border-zinc-700 text-zinc-200 text-sm font-medium transition-all flex items-center justify-center gap-2"
+                >
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                    <span>ডেমো চ্যাট দেখুন</span>
+                </button>
+                <button 
+                    id="back-to-chat-btn" 
+                    class="hidden w-full sm:w-auto px-5 py-3 rounded-2xl bg-indigo-600/15 border border-indigo-500/30 hover:bg-indigo-600/25 text-indigo-300 text-sm font-medium transition-all flex items-center justify-center gap-2"
+                >
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>আগের চ্যাটে ফিরে যান</span>
+                </button>
+            </div>
+
+            <!-- Quick Help Accordion -->
+            <details class="w-full mt-8 text-left bg-surface border border-borderDark rounded-2xl overflow-hidden">
+                <summary class="px-5 py-3.5 text-xs sm:text-sm text-zinc-300 font-medium cursor-pointer flex items-center justify-between hover:bg-surfaceLight/50 transition-colors list-none">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="help-circle" class="w-4 h-4 text-zinc-500"></i>
+                        কিভাবে Messenger থেকে JSON ফাইল ডাউনলোড করবেন?
+                    </span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500"></i>
+                </summary>
+                <div class="px-5 pb-4 pt-1 text-xs text-zinc-400 space-y-2 border-t border-borderDark/60 leading-relaxed">
+                    <p>১. Facebook-এ গিয়ে <b>Settings &amp; privacy &gt; Settings &gt; Accounts Center</b>-এ যান।</p>
+                    <p>২. <b>Your information and permissions &gt; Download your information</b> সিলেক্ট করুন।</p>
+                    <p>৩. শুধু <b>Messages</b> টিক দিন এবং নিচে Format হিসেবে অবশ্যই <b>JSON</b> (HTML নয়) বেছে নিন।</p>
+                    <p>৪. ফাইল তৈরি হলে ডাউনলোড করে আনজিপ করুন। <span class="font-inter text-zinc-300">inbox</span> ফোল্ডারের ভেতর কাঙ্ক্ষিত ব্যক্তির নামের ফোল্ডারে <span class="font-inter text-zinc-300">message_1.json</span> ফাইলটি পাবেন।</p>
+                    <p class="text-emerald-400/90 pt-1">💡 মেসেঞ্জারের ভাঙা বাংলা ফন্ট (Mojibake) এই অ্যাপ নিজে থেকেই স্বয়ংক্রিয়ভাবে ঠিক করে নেবে!</p>
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. MAIN CHAT INTERFACE                                                -->
+    <!-- ===================================================================== -->
+    <section id="chat-screen" class="hidden flex-1 flex flex-col h-screen max-h-screen overflow-hidden relative">
+        
+        <!-- Sticky Glassmorphism Header -->
+        <header class="glass border-b border-borderDark z-30 shrink-0">
+            <div class="max-w-4xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+                
+                <!-- Left: Partner Info -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="partner-avatar" class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500/20 to-violet-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 font-semibold text-base shrink-0">
+                        ত
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="partner-name" class="text-sm sm:text-base font-semibold text-white truncate">কথোপকথন</h2>
+                        <p id="header-subtitle" class="text-[11px] sm:text-xs text-zinc-400 truncate">০টি মেসেজ</p>
+                    </div>
+                </div>
+
+                <!-- Right: Quick Action Buttons -->
+                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                    <button id="btn-toggle-search" title="Search / খুঁজুন" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors">
+                        <i data-lucide="search" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
+                    </button>
+                    <button id="btn-toggle-bookmarks" title="বুকমার্ক করা স্মৃতি" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-amber-400 hover:bg-surfaceLight transition-colors relative">
+                        <i data-lucide="star" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
+                        <span id="bookmark-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
+                    </button>
+                    <button id="btn-open-stats" title="Stats / পরিসংখ্যান" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-indigo-400 hover:bg-surfaceLight transition-colors">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
+                    </button>
+                    <button id="btn-open-settings" title="সেটিংস" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors">
+                        <i data-lucide="settings" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
+                    </button>
+                    <div class="w-px h-5 bg-borderDark mx-0.5 hidden sm:block"></div>
+                    <button id="btn-upload-new" title="নতুন JSON আপলোড" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors">
+                        <i data-lucide="folder-up" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
+                    </button>
+                    <button id="btn-lock-chat" title="লক করুন" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-surfaceLight transition-colors">
+                        <i data-lucide="lock" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Expandable Search & Filter Bar -->
+            <div id="search-bar" class="hidden border-t border-borderDark/80 bg-surface/95">
+                <div class="max-w-4xl mx-auto px-3 sm:px-5 py-3 space-y-2.5">
+                    <!-- Search Input Row -->
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input 
+                                type="text" 
+                                id="search-input" 
+                                placeholder="মেসেজ খুঁজুন..." 
+                                class="w-full bg-pitch border border-borderDark focus:border-indigo-500/60 rounded-xl pl-10 pr-20 py-2 text-sm text-white placeholder:text-zinc-500 outline-none"
+                            >
+                            <span id="search-count" class="hidden absolute right-9 top-1/2 -translate-y-1/2 text-[11px] text-zinc-400 bg-surfaceLight px-2 py-0.5 rounded-md">০টি</span>
+                            <button id="search-clear" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-200">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Chips Row -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs no-scrollbar">
+                        <button id="chip-all" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium shrink-0 transition-colors">সব মেসেজ</button>
+                        <button id="chip-bookmarked" class="px-3 py-1.5 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 hover:text-amber-300 shrink-0 flex items-center gap-1 transition-colors">
+                            <i data-lucide="star" class="w-3 h-3"></i>
+                            <span>শুধু বুকমার্ক</span>
+                        </button>
+                        <select id="filter-sender" class="px-3 py-1.5 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 outline-none shrink-0 cursor-pointer">
+                            <option value="all">সব প্রেরক</option>
+                        </select>
+                        <input type="date" id="filter-date" title="নির্দিষ্ট তারিখে যান" class="px-3 py-1 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 outline-none shrink-0 font-inter text-xs">
+                        <button id="filter-reset" class="hidden px-2.5 py-1.5 rounded-lg text-rose-400 hover:bg-rose-950/30 shrink-0">রিসেট</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Chat Messages Scrollable Container -->
+        <main id="chat-container" class="flex-1 overflow-y-auto px-3 sm:px-5 py-4 scroll-smooth">
+            <div class="max-w-3xl mx-auto flex flex-col">
+                
+                <!-- Load Older Messages Button -->
+                <div id="load-more-wrap" class="hidden flex justify-center mb-6">
+                    <button id="btn-load-more" class="px-4 py-2 rounded-full bg-surface border border-borderDark hover:bg-surfaceLight text-xs text-zinc-300 hover:text-white transition-all flex items-center gap-1.5 shadow-md">
+                        <i data-lucide="history" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        <span id="load-more-text">আরও পুরনো মেসেজ লোড করুন</span>
+                    </button>
+                </div>
+
+                <!-- Messages List -->
+                <div id="messages-list" class="flex flex-col space-y-1"></div>
+
+                <!-- Empty State (When search/filter matches nothing) -->
+                <div id="empty-state" class="hidden py-20 flex flex-col items-center text-center text-zinc-500">
+                    <i data-lucide="message-square-off" class="w-10 h-10 mb-3 opacity-50"></i>
+                    <p class="text-sm text-zinc-400">কোনো মেসেজ পাওয়া যায়নি</p>
+                    <p class="text-xs mt-1">অন্য কোনো শব্দ বা ফিল্টার দিয়ে চেষ্টা করুন।</p>
+                </div>
+
+                <!-- Bottom Padding -->
+                <div class="h-12"></div>
+            </div>
+        </main>
+
+        <!-- Floating Jump to Top / Bottom Controls -->
+        <div class="fixed bottom-5 right-4 sm:right-6 z-20 flex flex-col gap-2">
+            <button id="btn-jump-top" title="শুরুতে যান" class="w-10 h-10 rounded-full glass border border-borderDark text-zinc-300 hover:text-white hover:border-zinc-600 shadow-lg flex items-center justify-center transition-all opacity-0 pointer-events-none">
+                <i data-lucide="chevron-up" class="w-5 h-5"></i>
+            </button>
+            <button id="btn-jump-bottom" title="শেষে যান" class="w-10 h-10 rounded-full glass border border-borderDark text-zinc-300 hover:text-white hover:border-zinc-600 shadow-lg flex items-center justify-center transition-all opacity-0 pointer-events-none">
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. ANALYTICS / STATS MODAL                                            -->
+    <!-- ===================================================================== -->
+    <div id="stats-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-surface border border-borderDark rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-fade-in">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-borderDark flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-500/15 flex items-center justify-center text-indigo-400">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-semibold text-white">চ্যাট পরিসংখ্যান (Stats)</h3>
+                </div>
+                <button class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors" data-target="stats-modal">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div id="stats-content" class="p-5 overflow-y-auto space-y-5">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 5. SETTINGS MODAL                                                     -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-surface border border-borderDark rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-fade-in">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-borderDark flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-surfaceLight border border-borderDark flex items-center justify-center text-zinc-300">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-semibold text-white">সেটিংস</h3>
+                </div>
+                <button class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors" data-target="settings-modal">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 overflow-y-auto space-y-6">
+                
+                <!-- 1. Participant Switcher -->
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-2">আপনি কে? (আপনার মেসেজ ডান পাশে থাকবে)</label>
+                    <select id="setting-me-select" class="w-full bg-pitch border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-indigo-500/60">
+                    </select>
+                </div>
+
+                <!-- 2. Encoding Fix Toggle -->
+                <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-pitch border border-borderDark">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-200">বাংলা ফন্ট অটো-ফিক্স</p>
+                        <p class="text-[11px] text-zinc-500 mt-0.5">Messenger-এর ভাঙা UTF-8 বাংলা ঠিক করবে</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" id="setting-mojibake-toggle" class="sr-only peer" checked>
+                        <div class="w-10 h-6 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-300 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                </div>
+
+                <!-- 3. Export Bookmarks -->
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-2">বুকমার্ক করা স্মৃতি সংরক্ষণ</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="btn-export-bookmarks" class="px-3.5 py-2.5 rounded-xl bg-surfaceLight border border-borderDark hover:border-amber-500/40 text-xs sm:text-sm text-zinc-200 flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
+                            <span>ডাউনলোড (.txt)</span>
+                        </button>
+                        <button id="btn-copy-bookmarks" class="px-3.5 py-2.5 rounded-xl bg-surfaceLight border border-borderDark hover:border-indigo-500/40 text-xs sm:text-sm text-zinc-200 flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="copy" class="w-4 h-4 text-indigo-400"></i>
+                            <span>কপি করুন</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Change Passcode -->
+                <div class="pt-4 border-t border-borderDark">
+                    <label class="block text-xs font-medium text-zinc-400 mb-3">পাসকোড পরিবর্তন করুন</label>
+                    <form id="change-pass-form" class="space-y-2.5">
+                        <input type="password" id="old-pass" placeholder="বর্তমান পাসকোড" required class="w-full bg-pitch border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 outline-none focus:border-indigo-500/60 font-inter">
+                        <input type="password" id="new-pass" placeholder="নতুন পাসকোড" required class="w-full bg-pitch border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 outline-none focus:border-indigo-500/60 font-inter">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors">
+                            পাসকোড আপডেট করুন
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * ====================================================================
+         * CONFIGURATION — আপনি চাইলে নিচের ডিফল্ট পাসকোডটি পরিবর্তন করতে পারেন
+         * ====================================================================
+         */
+        const DEFAULT_PASSCODE = "1234";
+        const CHUNK_SIZE = 100; // একসাথে কয়টি মেসেজ রেন্ডার হবে (বড় চ্যাটের পারফরম্যান্সের জন্য)
+
+        const STORAGE_KEYS = {
+            PASSCODE: 'mma_custom_passcode',
+            BOOKMARKS: 'mma_bookmarks_v1'
+        };
+
+        /**
+         * ====================================================================
+         * APPLICATION STATE
+         * ====================================================================
+         */
+        const state = {
+            rawJsonFiles: [],       // Re-parsing support when toggling encoding fix
+            messages: [],           // Normalized & chronologically sorted messages
+            filteredMessages: [],   // Messages after search & filter
+            participants: [],       // Unique sender names
+            me: '',                 // Selected "আমি"
+            autoFixMojibake: true,  // Fix Messenger broken Bengali automatically
+            bookmarks: new Set(),   // Set of message IDs
+            visibleCount: CHUNK_SIZE,
+            filters: {
+                query: '',
+                bookmarkedOnly: false,
+                sender: 'all',
+                date: ''
+            }
+        };
+
+        // Load saved bookmarks safely
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKMARKS) || '[]');
+            if (Array.isArray(saved)) state.bookmarks = new Set(saved);
+        } catch (e) {
+            console.warn('Could not load bookmarks:', e);
+        }
+
+        /**
+         * ====================================================================
+         * UTILITY FUNCTIONS (BENGALI FORMATTING, DECODING, ESCAPING)
+         * ====================================================================
+         */
+        const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+
+        function toBnDigits(num) {
+            return String(num).replace(/\d/g, d => BN_DIGITS[d]);
+        }
+
+        function formatBnDate(ts) {
+            const d = new Date(ts);
+            if (isNaN(d.getTime())) return 'অজানা তারিখ';
+            return `${toBnDigits(d.getDate())} ${BN_MONTHS[d.getMonth()]} ${toBnDigits(d.getFullYear())}`;
+        }
+
+        function formatDateKey(ts) {
+            const d = new Date(ts);
+            if (isNaN(d.getTime())) return '';
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function formatBnTime(ts) {
+            const d = new Date(ts);
+            if (isNaN(d.getTime())) return '';
+            let hours = d.getHours();
+            const mins = String(d.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+            return `${toBnDigits(hours)}:${toBnDigits(mins)} ${ampm}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeRegExp(str) {
+            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        /**
+         * Facebook Messenger Mojibake Decoder
+         * Messenger exports UTF-8 bytes as Latin-1 characters (e.g. \u00e0\u00a6\u0086).
+         * Safely converts them back to proper Bengali/Emoji UTF-8 text.
+         */
+        const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+        function fixMessengerEncoding(str) {
+            if (!str || typeof str !== 'string' || !state.autoFixMojibake) return str;
+
+            // Only attempt decoding if string has extended Latin-1 chars and NO chars > 255
+            // (Checking <= 0xff ensures we never corrupt already-valid Bengali or Emoji)
+            let hasLatin1Extended = false;
+            for (let i = 0; i < str.length; i++) {
+                const code = str.charCodeAt(i);
+                if (code > 0xff) return str;
+                if (code >= 0xc0) hasLatin1Extended = true;
+            }
+            if (!hasLatin1Extended) return str;
+
+            try {
+                const bytes = new Uint8Array(str.length);
+                for (let i = 0; i < str.length; i++) {
+                    bytes[i] = str.charCodeAt(i);
+                }
+                return utf8Decoder.decode(bytes);
+            } catch (e) {
+                return str; // Fallback to original if not valid UTF-8 sequence
+            }
+        }
+
+        /**
+         * Custom Toast Notification (No alert() used)
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                info: 'bg-surface border-borderDark text-zinc-100',
+                success: 'bg-emerald-950/90 border-emerald-700/60 text-emerald-100',
+                error: 'bg-rose-950/90 border-rose-700/60 text-rose-100',
+                warning: 'bg-amber-950/90 border-amber-700/60 text-amber-100'
+            };
+
+            const icons = {
+                info: 'info',
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                warning: 'alert-triangle'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm backdrop-blur-md animate-fade-in ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons({ nodes: [toast] });
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3200);
+        }
+
+        /**
+         * ====================================================================
+         * 1. LOCK SCREEN LOGIC
+         * ====================================================================
+         */
+        function getActivePasscode() {
+            return localStorage.getItem(STORAGE_KEYS.PASSCODE) || DEFAULT_PASSCODE;
+        }
+
+        const lockScreen = document.getElementById('lock-screen');
+        const uploadScreen = document.getElementById('upload-screen');
+        const chatScreen = document.getElementById('chat-screen');
+        const passcodeInput = document.getElementById('passcode-input');
+        const lockCard = document.getElementById('lock-card');
+        const lockError = document.getElementById('lock-error');
+
+        function lockApp() {
+            passcodeInput.value = '';
+            lockError.classList.add('hidden');
+            lockScreen.classList.remove('hidden', 'opacity-0');
+            setTimeout(() => passcodeInput.focus(), 100);
+        }
+
+        function unlockApp() {
+            lockScreen.classList.add('opacity-0');
+            setTimeout(() => {
+                lockScreen.classList.add('hidden');
+                if (state.messages.length > 0) {
+                    chatScreen.classList.remove('hidden');
+                } else {
+                    uploadScreen.classList.remove('hidden');
+                }
+            }, 250);
+        }
+
+        document.getElementById('unlock-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (passcodeInput.value === getActivePasscode()) {
+                unlockApp();
+            } else {
+                lockError.classList.remove('hidden');
+                lockCard.classList.remove('animate-shake');
+                void lockCard.offsetWidth; // Force reflow
+                lockCard.classList.add('animate-shake');
+                passcodeInput.select();
+            }
+        });
+
+        document.getElementById('toggle-pass-btn').addEventListener('click', () => {
+            const isPass = passcodeInput.type === 'password';
+            passcodeInput.type = isPass ? 'text' : 'password';
+            const icon = document.querySelector('#toggle-pass-btn i');
+            icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+            lucide.createIcons({ nodes: [icon.parentElement] });
+        });
+
+        document.getElementById('upload-lock-btn').addEventListener('click', lockApp);
+        document.getElementById('btn-lock-chat').addEventListener('click', lockApp);
+
+        /**
+         * ====================================================================
+         * 2. JSON UPLOAD & PARSING
+         * ====================================================================
+         */
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('json-file-input');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-indigo-500', 'bg-indigo-950/20');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
+            if (e.dataTransfer.files.length > 0) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFiles(e.target.files);
+                fileInput.value = ''; // Allow re-selecting same file
+            }
+        });
+
+        async function handleFiles(fileList) {
+            const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.json'));
+            if (files.length === 0) {
+                showToast('দয়া করে শুধুমাত্র .json ফাইল সিলেক্ট করুন।', 'error');
+                return;
+            }
+
+            const parsedObjects = [];
+            for (const file of files) {
+                try {
+                    const text = await file.text();
+                    const json = JSON.parse(text);
+                    parsedObjects.push(json);
+                } catch (err) {
+                    showToast(`"${file.name}" ফাইলটি পড়া যায়নি (সঠিক JSON নয়)।`, 'error');
+                }
+            }
+
+            if (parsedObjects.length > 0) {
+                state.rawJsonFiles = parsedObjects;
+                processRawJsonFiles(true);
+            }
+        }
+
+        function processRawJsonFiles(switchToChat = false) {
+            const allMsgs = [];
+            const participantSet = new Set();
+            const seenKeys = new Set();
+
+            for (const data of state.rawJsonFiles) {
+                // Format A: Standard Facebook Messenger Export
+                if (data && Array.isArray(data.messages)) {
+                    if (Array.isArray(data.participants)) {
+                        data.participants.forEach(p => {
+                            if (p && p.name) participantSet.add(fixMessengerEncoding(p.name));
+                        });
+                    }
+
+                    for (const m of data.messages) {
+                        const sender = fixMessengerEncoding(m.sender_name || 'অজানা');
+                        const timestamp = Number(m.timestamp_ms) || 0;
+                        const text = m.content ? fixMessengerEncoding(m.content) : '';
+                        
+                        // Detect media placeholders
+                        let mediaLabel = '';
+                        if (m.photos && m.photos.length) mediaLabel = m.photos.length > 1 ? `[${toBnDigits(m.photos.length)}টি ছবি পাঠানো হয়েছে]` : '[ছবি পাঠানো হয়েছে]';
+                        else if (m.videos && m.videos.length) mediaLabel = '[ভিডিও পাঠানো হয়েছে]';
+                        else if (m.audio_files && m.audio_files.length) mediaLabel = '[ভয়েস/অডিও]';
+                        else if (m.sticker) mediaLabel = '[স্টিকার]';
+                        else if (m.gifs && m.gifs.length) mediaLabel = '[GIF]';
+                        else if (m.files && m.files.length) mediaLabel = '[ফাইল পাঠানো হয়েছে]';
+                        else if (m.share && m.share.link && !text) mediaLabel = '[লিঙ্ক শেয়ার করা হয়েছে]';
+                        else if (m.is_unsent) mediaLabel = '[মেসেজ আনসেন্ট করা হয়েছে]';
+
+                        if (!text && !mediaLabel) continue;
+
+                        const reactions = Array.isArray(m.reactions)
+                            ? m.reactions.map(r => ({
+                                emoji: fixMessengerEncoding(r.reaction || ''),
+                                actor: fixMessengerEncoding(r.actor || '')
+                            })).filter(r => r.emoji)
+                            : [];
+
+                        const dedupKey = `${timestamp}_${sender}_${text.slice(0, 25)}_${mediaLabel}`;
+                        if (seenKeys.has(dedupKey)) continue;
+                        seenKeys.add(dedupKey);
+
+                        participantSet.add(sender);
+                        allMsgs.push({
+                            id: `${timestamp}_${sender}`,
+                            sender,
+                            text,
+                            mediaLabel,
+                            timestamp,
+                            dateKey: formatDateKey(timestamp),
+                            reactions
+                        });
+                    }
+                }
+                // Format B: Simple Generic JSON Array
+                else if (Array.isArray(data)) {
+                    for (const m of data) {
+                        if (!m || typeof m !== 'object') continue;
+                        const sender = fixMessengerEncoding(m.sender || m.name || m.author || 'অজানা');
+                        const text = fixMessengerEncoding(m.text || m.content || m.message || '');
+                        const rawTs = m.timestamp || m.timestamp_ms || m.date || m.time;
+                        const timestamp = typeof rawTs === 'number' ? (rawTs < 1e12 ? rawTs * 1000 : rawTs) : new Date(rawTs).getTime();
+
+                        if (!text || isNaN(timestamp)) continue;
+
+                        const dedupKey = `${timestamp}_${sender}_${text.slice(0, 25)}`;
+                        if (seenKeys.has(dedupKey)) continue;
+                        seenKeys.add(dedupKey);
+
+                        participantSet.add(sender);
+                        allMsgs.push({
+                            id: `${timestamp}_${sender}`,
+                            sender,
+                            text,
+                            mediaLabel: '',
+                            timestamp,
+                            dateKey: formatDateKey(timestamp),
+                            reactions: Array.isArray(m.reactions) ? m.reactions : []
+                        });
+                    }
+                }
+            }
+
+            if (allMsgs.length === 0) {
+                showToast('ফাইলে কোনো বৈধ মেসেজ পাওয়া যায়নি।', 'error');
+                return;
+            }
+
+            // Sort chronologically ascending (oldest first)
+            allMsgs.sort((a, b) => a.timestamp - b.timestamp);
+
+            state.messages = allMsgs;
+            state.participants = Array.from(participantSet);
+
+            // Preserve selected 'me' if still valid, otherwise default to first participant
+            if (!state.participants.includes(state.me)) {
+                state.me = state.participants[0] || '';
+            }
+
+            populateParticipantDropdowns();
+            resetFilters(false);
+            applyFilters();
+
+            if (switchToChat) {
+                uploadScreen.classList.add('hidden');
+                chatScreen.classList.remove('hidden');
+                document.getElementById('back-to-chat-btn').classList.remove('hidden');
+                scrollToBottom(false);
+                showToast(`${toBnDigits(allMsgs.length)}টি মেসেজ সফলভাবে লোড হয়েছে!`, 'success');
+            }
+        }
+
+        /**
+         * Demo Chat Data (Polite, warm Bengali conversation)
+         */
+        document.getElementById('load-demo-btn').addEventListener('click', () => {
+            const now = new Date();
+            const day = (daysAgo, hour, min) => {
+                const d = new Date(now);
+                d.setDate(d.getDate() - daysAgo);
+                d.setHours(hour, min, 0, 0);
+                return d.getTime();
+            };
+
+            const demoData = {
+                participants: [{ name: "আরিফ" }, { name: "তাসনিয়া" }],
+                messages: [
+                    { sender_name: "আরিফ", timestamp_ms: day(12, 20, 15), content: "আসসালামু আলাইকুম। কেমন আছেন?" },
+                    { sender_name: "তাসনিয়া", timestamp_ms: day(12, 20, 18), content: "ওয়ালাইকুম আসসালাম। আলহামদুলিল্লাহ ভালো আছি। আপনি কেমন আছেন?" },
+                    { sender_name: "আরিফ", timestamp_ms: day(12, 20, 20), content: "আমিও ভালো আছি। সেদিন বইমেলার ওই বইটার নাম জানতে চেয়েছিলেন, মনে আছে?" },
+                    { sender_name: "তাসনিয়া", timestamp_ms: day(12, 20, 22), content: "হ্যাঁ! একদম ভুলে গিয়েছিলাম। নামটা একটু বলবেন?", reactions: [{ reaction: "😊", actor: "আরিফ" }] },
+                    { sender_name: "আরিফ", timestamp_ms: day(12, 20, 24), content: "হুমায়ূন আহমেদের 'জোছনা ও জননীর গল্প' নয়, আরেকটা ছিল—'শঙ্খনীল কারাগার'। খুব সুন্দর একটা বই।" },
+                    { sender_name: "তাসনিয়া", timestamp_ms: day(12, 20, 26), content: "ওহ আচ্ছা! অবশ্যই পড়ে দেখব। ধন্যবাদ মনে রাখার জন্য।", reactions: [{ reaction: "❤️", actor: "আরিফ" }] },
+
+                    { sender_name: "তাসনিয়া", timestamp_ms: day(5, 17, 40), content: "বাইরে আজকের বৃষ্টিটা দেখেছেন? সিলেটের এই বিকালগুলো সত্যিই অদ্ভুত সুন্দর।" },
+                    { sender_name: "তাসনিয়া", timestamp_ms: day(5, 17, 41), photos: [{ uri: "demo.jpg" }] },
+                    { sender_name: "আরিফ", timestamp_ms: day(5, 17, 45), content: "সত্যিই! জানালার পাশে বসে এক কাপ আদা-চা আর এমন বৃষ্টি—আর কিছু লাগে না।", reactions: [{ reaction: "🥰", actor: "তাসনিয়া" }] },
+                    { sender_name: "তাসনিয়া", timestamp_ms: day(5, 17, 48), content: "একদম ঠিক বলেছেন। আপনার দেওয়া বইটা শুরু করেছি আজকে। প্রথম কয়েক পাতাই খুব ভালো লেগেছে।" },
+                    { sender_name: "আরিফ", timestamp_ms: day(5, 17, 50), content: "শুনে খুব ভালো লাগল। শেষ হলে জানাবেন কেমন লাগল আপনার কাছে।" },
+
+                    { sender_name: "আরিফ", timestamp_ms: day(1, 22, 10), content: "কিছু মানুষ থাকে, যাদের সাথে কথা বললে সারাদিনের ক্লান্তিটা একটু হলেও কমে যায়। আপনার সাথে কথা বলে তেমনটাই মনে হয়।", reactions: [{ reaction: "❤️", actor: "তাসনিয়া" }] },
+                    { sender_name: "তাসনিয়া", timestamp_ms: day(1, 22, 14), content: "খুব সুন্দর করে কথা বলেন আপনি। এই ভদ্রতাটুকুই আসলে সবচেয়ে বেশি ভালো লাগে। ভালো থাকবেন সবসময়। 😊" },
+                    { sender_name: "আরিফ", timestamp_ms: day(1, 22, 16), content: "আপনিও খুব ভালো থাকবেন। শুভ রাত্রি!" },
+                    { sender_name: "তাসনিয়া", timestamp_ms: day(1, 22, 17), content: "শুভ রাত্রি 🌙" }
+                ]
+            };
+
+            state.rawJsonFiles = [demoData];
+            state.me = "আরিফ";
+            processRawJsonFiles(true);
+        });
+
+        /**
+         * ====================================================================
+         * 3. RENDERING & INTERACTIVE CHAT UI
+         * ====================================================================
+         */
+        function populateParticipantDropdowns() {
+            const filterSender = document.getElementById('filter-sender');
+            const settingMe = document.getElementById('setting-me-select');
+
+            filterSender.innerHTML = '<option value="all">সব প্রেরক</option>';
+            settingMe.innerHTML = '';
+
+            state.participants.forEach(p => {
+                const opt1 = document.createElement('option');
+                opt1.value = p;
+                opt1.textContent = p;
+                filterSender.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = p;
+                opt2.textContent = p;
+                if (p === state.me) opt2.selected = true;
+                settingMe.appendChild(opt2);
+            });
+
+            updateHeaderInfo();
+        }
+
+        function updateHeaderInfo() {
+            const others = state.participants.filter(p => p !== state.me);
+            const displayName = others.length === 1 ? others[0] : (others.length > 1 ? `${others[0]} এবং আরও ${toBnDigits(others.length - 1)} জন` : state.me || 'কথোপকথন');
+            
+            document.getElementById('partner-name').textContent = displayName;
+            document.getElementById('partner-avatar').textContent = displayName.charAt(0).toUpperCase();
+            
+            const total = state.messages.length;
+            const bmCount = state.messages.filter(m => state.bookmarks.has(m.id)).length;
+            document.getElementById('header-subtitle').textContent = bmCount > 0 
+                ? `${toBnDigits(total)}টি মেসেজ • ${toBnDigits(bmCount)}টি বুকমার্ক`
+                : `${toBnDigits(total)}টি মেসেজ`;
+
+            const bmDot = document.getElementById('bookmark-dot');
+            bmDot.classList.toggle('hidden', bmCount === 0);
+        }
+
+        function applyFilters() {
+            const { query, bookmarkedOnly, sender, date } = state.filters;
+            const q = query.trim().toLowerCase();
+
+            state.filteredMessages = state.messages.filter(m => {
+                if (bookmarkedOnly && !state.bookmarks.has(m.id)) return false;
+                if (sender !== 'all' && m.sender !== sender) return false;
+                if (date && m.dateKey !== date) return false;
+                if (q && !m.text.toLowerCase().includes(q) && !m.sender.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            state.visibleCount = CHUNK_SIZE;
+            updateFilterUI();
+            renderMessages();
+        }
+
+        function updateFilterUI() {
+            const { query, bookmarkedOnly, sender, date } = state.filters;
+            const hasFilter = query || bookmarkedOnly || sender !== 'all' || date;
+
+            document.getElementById('search-clear').classList.toggle('hidden', !query);
+            document.getElementById('filter-reset').classList.toggle('hidden', !hasFilter);
+
+            const countEl = document.getElementById('search-count');
+            if (hasFilter) {
+                countEl.textContent = `${toBnDigits(state.filteredMessages.length)}টি`;
+                countEl.classList.remove('hidden');
+            } else {
+                countEl.classList.add('hidden');
+            }
+
+            // Chips styling
+            const chipAll = document.getElementById('chip-all');
+            const chipBm = document.getElementById('chip-bookmarked');
+            const headerBmBtn = document.getElementById('btn-toggle-bookmarks');
+
+            if (!bookmarkedOnly) {
+                chipAll.className = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium shrink-0 transition-colors';
+                chipBm.className = 'px-3 py-1.5 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 hover:text-amber-300 shrink-0 flex items-center gap-1 transition-colors';
+                headerBmBtn.classList.remove('text-amber-400', 'bg-amber-500/10');
+                headerBmBtn.classList.add('text-zinc-400');
+            } else {
+                chipAll.className = 'px-3 py-1.5 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 hover:text-white shrink-0 transition-colors';
+                chipBm.className = 'px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-medium shrink-0 flex items-center gap-1 transition-colors';
+                headerBmBtn.classList.add('text-amber-400', 'bg-amber-500/10');
+                headerBmBtn.classList.remove('text-zinc-400');
+            }
+        }
+
+        function resetFilters(reapply = true) {
+            state.filters = { query: '', bookmarkedOnly: false, sender: 'all', date: '' };
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-sender').value = 'all';
+            document.getElementById('filter-date').value = '';
+            if (reapply) applyFilters();
+        }
+
+        function renderMessages(preserveScroll = false) {
+            const container = document.getElementById('chat-container');
+            const list = document.getElementById('messages-list');
+            const emptyState = document.getElementById('empty-state');
+            const loadMoreWrap = document.getElementById('load-more-wrap');
+
+            const prevScrollHeight = container.scrollHeight;
+            const prevScrollTop = container.scrollTop;
+
+            const total = state.filteredMessages.length;
+            if (total === 0) {
+                list.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                loadMoreWrap.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            const startIdx = Math.max(0, total - state.visibleCount);
+            const slice = state.filteredMessages.slice(startIdx, total);
+
+            if (startIdx > 0) {
+                loadMoreWrap.classList.remove('hidden');
+                document.getElementById('load-more-text').textContent = `আরও পুরনো মেসেজ লোড করুন (${toBnDigits(startIdx)}টি বাকি)`;
+            } else {
+                loadMoreWrap.classList.add('hidden');
+            }
+
+            const q = state.filters.query.trim();
+            const qRegex = q ? new RegExp(`(${escapeRegExp(q)})`, 'gi') : null;
+            const isGroup = state.participants.length > 2;
+
+            let html = '';
+            let lastDateKey = '';
+            let lastSender = '';
+
+            for (let i = 0; i < slice.length; i++) {
+                const m = slice[i];
+                const isMe = m.sender === state.me;
+                const isBookmarked = state.bookmarks.has(m.id);
+                const showDate = m.dateKey !== lastDateKey;
+                const isSameSender = !showDate && m.sender === lastSender;
+
+                if (showDate) {
+                    html += `
+                        <div class="flex justify-center my-5">
+                            <span class="px-3.5 py-1 rounded-full bg-surface border border-borderDark text-[11px] text-zinc-400 font-medium shadow-sm">
+                                ${formatBnDate(m.timestamp)}
+                            </span>
+                        </div>
+                    `;
+                    lastDateKey = m.dateKey;
+                }
+
+                // Format message text safely with line breaks & optional highlight
+                let formattedText = escapeHtml(m.text).replace(/\n/g, '<br>');
+                if (qRegex && formattedText) {
+                    formattedText = formattedText.replace(qRegex, '<mark class="search-hl">$1</mark>');
+                }
+
+                // Media pill if present
+                let mediaHtml = '';
+                if (m.mediaLabel) {
+                    mediaHtml = `<div class="inline-flex items-center gap-1.5 text-xs ${isMe ? 'text-indigo-200/90' : 'text-zinc-400'} italic ${formattedText ? 'mb-1.5' : ''}">
+                        <i data-lucide="image" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
+                        <span>${escapeHtml(m.mediaLabel)}</span>
+                    </div>`;
+                }
+
+                // Reactions aggregation
+                let reactionsHtml = '';
+                if (m.reactions && m.reactions.length > 0) {
+                    const counts = {};
+                    m.reactions.forEach(r => counts[r.emoji] = (counts[r.emoji] || 0) + 1);
+                    const pills = Object.entries(counts)
+                        .map(([emoji, cnt]) => `${emoji}${cnt > 1 ? `<span class="text-[10px] ml-0.5 text-zinc-300">${toBnDigits(cnt)}</span>` : ''}`)
+                        .join(' ');
+                    reactionsHtml = `
+                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surfaceLight border border-borderDark text-xs shadow-md -mt-2.5 z-10 ${isMe ? 'mr-2 self-end' : 'ml-2 self-start'}">
+                            ${pills}
+                        </div>
+                    `;
+                }
+
+                // Bubble styling
+                const bubbleBase = isMe
+                    ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-2xl rounded-br-sm'
+                    : 'bg-surfaceLight border border-borderDark text-zinc-100 rounded-2xl rounded-bl-sm';
+                
+                const bookmarkRing = isBookmarked ? 'ring-1 ring-amber-400/60' : '';
+                const spacingTop = isSameSender ? 'mt-0.5' : 'mt-3';
+
+                html += `
+                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} ${spacingTop} group">
+                        ${(!isMe && isGroup && !isSameSender) ? `<span class="text-[11px] text-zinc-500 ml-2 mb-0.5">${escapeHtml(m.sender)}</span>` : ''}
+                        
+                        <div class="flex items-center gap-1.5 max-w-[85%] sm:max-w-[72%] ${isMe ? 'flex-row' : 'flex-row-reverse'}">
+                            <!-- Bookmark Action Button -->
+                            <button 
+                                onclick="toggleBookmark('${escapeHtml(m.id)}', this)" 
+                                title="${isBookmarked ? 'বুকমার্ক সরান' : 'স্মৃতি হিসেবে বুকমার্ক করুন'}"
+                                class="p-1.5 rounded-full transition-all shrink-0 ${isBookmarked ? 'text-amber-400 opacity-100' : 'text-zinc-600 hover:text-amber-300 opacity-0 group-hover:opacity-100 focus:opacity-100'}"
+                            >
+                                <i data-lucide="star" class="w-3.5 h-3.5 ${isBookmarked ? 'fill-amber-400' : ''}"></i>
+                            </button>
+
+                            <!-- Message Bubble -->
+                            <div class="flex flex-col">
+                                <div class="px-3.5 py-2.5 text-sm sm:text-[15px] leading-relaxed break-words shadow-sm ${bubbleBase} ${bookmarkRing}">
+                                    ${mediaHtml}
+                                    ${formattedText ? `<div>${formattedText}</div>` : ''}
+                                    <div class="text-[10px] mt-1 text-right ${isMe ? 'text-indigo-200/75' : 'text-zinc-500'} select-none">
+                                        ${formatBnTime(m.timestamp)}
+                                    </div>
+                                </div>
+                                ${reactionsHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                lastSender = m.sender;
+            }
+
+            list.innerHTML = html;
+            lucide.createIcons({ nodes: [list] });
+
+            if (preserveScroll) {
+                const newScrollHeight = container.scrollHeight;
+                container.scrollTop = prevScrollTop + (newScrollHeight - prevScrollHeight);
+            }
+        }
+
+        // Toggle Bookmark globally accessible for inline handler
+        window.toggleBookmark = function(msgId, btnEl) {
+            if (state.bookmarks.has(msgId)) {
+                state.bookmarks.delete(msgId);
+                btnEl.classList.remove('text-amber-400', 'opacity-100');
+                btnEl.classList.add('text-zinc-600', 'opacity-0');
+                btnEl.innerHTML = '<i data-lucide="star" class="w-3.5 h-3.5"></i>';
+                btnEl.closest('.group').querySelector('.break-words')?.classList.remove('ring-1', 'ring-amber-400/60');
+                if (state.filters.bookmarkedOnly) applyFilters();
+            } else {
+                state.bookmarks.add(msgId);
+                btnEl.classList.add('text-amber-400', 'opacity-100');
+                btnEl.classList.remove('text-zinc-600', 'opacity-0');
+                btnEl.innerHTML = '<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>';
+                btnEl.closest('.group').querySelector('.break-words')?.classList.add('ring-1', 'ring-amber-400/60');
+                showToast('স্মৃতি হিসেবে বুকমার্ক করা হয়েছে ⭐', 'success');
+            }
+            lucide.createIcons({ nodes: [btnEl] });
+            localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(Array.from(state.bookmarks)));
+            updateHeaderInfo();
+        };
+
+        // Load More Older Messages
+        document.getElementById('btn-load-more').addEventListener('click', () => {
+            state.visibleCount += CHUNK_SIZE;
+            renderMessages(true);
+        });
+
+        // Scroll Controls
+        const chatContainer = document.getElementById('chat-container');
+        const btnJumpTop = document.getElementById('btn-jump-top');
+        const btnJumpBottom = document.getElementById('btn-jump-bottom');
+
+        function scrollToBottom(smooth = true) {
+            chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+        }
+
+        chatContainer.addEventListener('scroll', () => {
+            const { scrollTop, scrollHeight, clientHeight } = chatContainer;
+            const showTop = scrollTop > 400;
+            const showBottom = (scrollHeight - scrollTop - clientHeight) > 400;
+
+            btnJumpTop.classList.toggle('opacity-0', !showTop);
+            btnJumpTop.classList.toggle('pointer-events-none', !showTop);
+            btnJumpBottom.classList.toggle('opacity-0', !showBottom);
+            btnJumpBottom.classList.toggle('pointer-events-none', !showBottom);
+        });
+
+        btnJumpTop.addEventListener('click', () => chatContainer.scrollTo({ top: 0, behavior: 'smooth' }));
+        btnJumpBottom.addEventListener('click', () => scrollToBottom(true));
+
+        /**
+         * ====================================================================
+         * 4. SEARCH & FILTER EVENTS
+         * ====================================================================
+         */
+        const searchBar = document.getElementById('search-bar');
+        const searchInput = document.getElementById('search-input');
+
+        document.getElementById('btn-toggle-search').addEventListener('click', () => {
+            const isHidden = searchBar.classList.toggle('hidden');
+            if (!isHidden) searchInput.focus();
+        });
+
+        let searchTimeout;
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                state.filters.query = e.target.value;
+                applyFilters();
+            }, 220);
+        });
+
+        document.getElementById('search-clear').addEventListener('click', () => {
+            searchInput.value = '';
+            state.filters.query = '';
+            applyFilters();
+            searchInput.focus();
+        });
+
+        document.getElementById('chip-all').addEventListener('click', () => {
+            state.filters.bookmarkedOnly = false;
+            applyFilters();
+        });
+
+        function toggleBookmarkFilter() {
+            state.filters.bookmarkedOnly = !state.filters.bookmarkedOnly;
+            applyFilters();
+        }
+        document.getElementById('chip-bookmarked').addEventListener('click', toggleBookmarkFilter);
+        document.getElementById('btn-toggle-bookmarks').addEventListener('click', toggleBookmarkFilter);
+
+        document.getElementById('filter-sender').addEventListener('change', (e) => {
+            state.filters.sender = e.target.value;
+            applyFilters();
+        });
+
+        document.getElementById('filter-date').addEventListener('change', (e) => {
+            state.filters.date = e.target.value;
+            applyFilters();
+        });
+
+        document.getElementById('filter-reset').addEventListener('click', () => resetFilters(true));
+
+        // Navigation between Upload & Chat
+        document.getElementById('btn-upload-new').addEventListener('click', () => {
+            chatScreen.classList.add('hidden');
+            uploadScreen.classList.remove('hidden');
+        });
+        document.getElementById('back-to-chat-btn').addEventListener('click', () => {
+            uploadScreen.classList.add('hidden');
+            chatScreen.classList.remove('hidden');
+        });
+
+        /**
+         * ====================================================================
+         * 5. ANALYTICS / STATS MODAL
+         * ====================================================================
+         */
+        function renderStats() {
+            const msgs = state.messages;
+            if (!msgs.length) return;
+
+            const total = msgs.length;
+            const firstDate = formatBnDate(msgs[0].timestamp);
+            const lastDate = formatBnDate(msgs[total - 1].timestamp);
+
+            const uniqueDays = new Map();
+            const senderCounts = {};
+            const senderChars = {};
+            const senderWords = {};
+            const hourly = new Array(24).fill(0);
+            const emojiCounts = {};
+            const emojiRegex = /\p{Extended_Pictographic}/gu;
+
+            for (const m of msgs) {
+                uniqueDays.set(m.dateKey, (uniqueDays.get(m.dateKey) || 0) + 1);
+                senderCounts[m.sender] = (senderCounts[m.sender] || 0) + 1;
+                senderChars[m.sender] = (senderChars[m.sender] || 0) + m.text.length;
+                senderWords[m.sender] = (senderWords[m.sender] || 0) + (m.text.trim() ? m.text.trim().split(/\s+/).length : 0);
+
+                const hr = new Date(m.timestamp).getHours();
+                if (!isNaN(hr)) hourly[hr]++;
+
+                const foundEmojis = m.text.match(emojiRegex);
+                if (foundEmojis) {
+                    foundEmojis.forEach(em => emojiCounts[em] = (emojiCounts[em] || 0) + 1);
+                }
+            }
+
+            // Most active day
+            let topDayKey = '', topDayCount = 0;
+            for (const [k, v] of uniqueDays.entries()) {
+                if (v > topDayCount) { topDayCount = v; topDayKey = k; }
+            }
+            const topDayFormatted = topDayKey ? formatBnDate(new Date(topDayKey + 'T00:00:00').getTime()) : '-';
+
+            // Top emojis
+            const topEmojis = Object.entries(emojiCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8);
+
+            // Max hourly for chart scaling
+            const maxHour = Math.max(...hourly, 1);
+
+            // Sender split HTML
+            const sortedSenders = Object.entries(senderCounts).sort((a, b) => b[1] - a[1]);
+            const splitHtml = sortedSenders.map(([name, count], idx) => {
+                const pct = ((count / total) * 100).toFixed(1);
+                const avgWords = (senderWords[name] / count).toFixed(1);
+                const barColor = name === state.me ? 'from-indigo-500 to-violet-500' : (idx === 1 ? 'from-emerald-500 to-teal-500' : 'from-zinc-500 to-zinc-400');
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs sm:text-sm">
+                            <span class="font-medium text-zinc-200 truncate">${escapeHtml(name)} ${name === state.me ? '<span class="text-[10px] text-indigo-400">(আমি)</span>' : ''}</span>
+                            <span class="text-zinc-400 shrink-0">${toBnDigits(count)}টি (${toBnDigits(pct)}%)</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-pitch rounded-full overflow-hidden border border-borderDark/60">
+                            <div class="h-full bg-gradient-to-r ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                        <p class="text-[11px] text-zinc-500">গড় মেসেজ: ~${toBnDigits(avgWords)} শব্দ</p>
+                    </div>
+                `;
+            }).join('');
+
+            // Hourly chart HTML
+            const hourlyHtml = hourly.map((cnt, hr) => {
+                const heightPct = Math.max(4, Math.round((cnt / maxHour) * 100));
+                return `
+                    <div class="flex-1 flex flex-col items-center group relative h-full justify-end">
+                        <div class="w-full bg-indigo-500/30 group-hover:bg-indigo-400 rounded-t-sm transition-all" style="height: ${heightPct}%" title="${toBnDigits(hr)}:০০ — ${toBnDigits(cnt)}টি মেসেজ"></div>
+                        <span class="text-[9px] text-zinc-600 mt-1.5 font-inter ${hr % 4 === 0 ? 'opacity-100' : 'opacity-0 sm:opacity-60'}">${hr}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('stats-content').innerHTML = `
+                <!-- Top Summary Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-3.5 rounded-2xl bg-pitch border border-borderDark">
+                        <p class="text-[11px] text-zinc-500">মোট মেসেজ</p>
+                        <p class="text-xl font-semibold text-white mt-0.5">${toBnDigits(total)}</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-pitch border border-borderDark">
+                        <p class="text-[11px] text-zinc-500">মোট কথা বলার দিন</p>
+                        <p class="text-xl font-semibold text-indigo-400 mt-0.5">${toBnDigits(uniqueDays.size)} দিন</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-pitch border border-borderDark">
+                        <p class="text-[11px] text-zinc-500">প্রথম মেসেজ</p>
+                        <p class="text-xs sm:text-sm font-medium text-zinc-200 mt-1.5">${firstDate}</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-pitch border border-borderDark">
+                        <p class="text-[11px] text-zinc-500">সর্বশেষ মেসেজ</p>
+                        <p class="text-xs sm:text-sm font-medium text-zinc-200 mt-1.5">${lastDate}</p>
+                    </div>
+                </div>
+
+                <!-- Most Active Day -->
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/40 to-violet-950/30 border border-indigo-500/20 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-300 shrink-0">
+                            <i data-lucide="flame" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-indigo-300/80">সবচেয়ে বেশি কথা বলা দিন</p>
+                            <p class="text-sm sm:text-base font-semibold text-white">${topDayFormatted}</p>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-200 text-xs font-medium shrink-0">
+                        ${toBnDigits(topDayCount)}টি মেসেজ
+                    </span>
+                </div>
+
+                <!-- Participant Split -->
+                <div class="p-4 rounded-2xl bg-pitch border border-borderDark space-y-4">
+                    <h4 class="text-xs font-medium text-zinc-400">কে কতটি মেসেজ দিয়েছেন</h4>
+                    ${splitHtml}
+                </div>
+
+                <!-- Hourly Activity -->
+                <div class="p-4 rounded-2xl bg-pitch border border-borderDark">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-xs font-medium text-zinc-400">দিনের কোন সময়ে বেশি কথা হয় (ঘণ্টা অনুযায়ী)</h4>
+                        <span class="text-[10px] text-zinc-600 font-inter">0 - 23h</span>
+                    </div>
+                    <div class="h-32 flex items-end gap-1 pt-2">
+                        ${hourlyHtml}
+                    </div>
+                </div>
+
+                <!-- Top Emojis -->
+                ${topEmojis.length > 0 ? `
+                <div class="p-4 rounded-2xl bg-pitch border border-borderDark">
+                    <h4 class="text-xs font-medium text-zinc-400 mb-3">সবচেয়ে বেশি ব্যবহৃত ইমোজি</h4>
+                    <div class="flex flex-wrap gap-2">
+                        ${topEmojis.map(([em, cnt]) => `
+                            <div class="px-3 py-1.5 rounded-xl bg-surfaceLight border border-borderDark flex items-center gap-1.5 text-sm">
+                                <span>${em}</span>
+                                <span class="text-xs text-zinc-400">${toBnDigits(cnt)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+
+            lucide.createIcons({ nodes: [document.getElementById('stats-content')] });
+        }
+
+        document.getElementById('btn-open-stats').addEventListener('click', () => {
+            renderStats();
+            document.getElementById('stats-modal').classList.remove('hidden');
+        });
+
+        /**
+         * ====================================================================
+         * 6. SETTINGS MODAL LOGIC
+         * ====================================================================
+         */
+        document.getElementById('btn-open-settings').addEventListener('click', () => {
+            document.getElementById('settings-modal').classList.remove('hidden');
+        });
+
+        document.querySelectorAll('.close-modal').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById(btn.dataset.target).classList.add('hidden');
+            });
+        });
+
+        // Close modals on backdrop click
+        ['stats-modal', 'settings-modal'].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('click', (e) => {
+                if (e.target === el) el.classList.add('hidden');
+            });
+        });
+
+        // Change "Me"
+        document.getElementById('setting-me-select').addEventListener('change', (e) => {
+            state.me = e.target.value;
+            updateHeaderInfo();
+            renderMessages();
+            showToast(`"${state.me}" এখন আপনার প্রোফাইল হিসেবে সেট হয়েছে।`, 'info');
+        });
+
+        // Toggle Mojibake auto-fix
+        document.getElementById('setting-mojibake-toggle').addEventListener('change', (e) => {
+            state.autoFixMojibake = e.target.checked;
+            if (state.rawJsonFiles.length > 0) {
+                processRawJsonFiles(false);
+                showToast('ফন্ট ডিকোডিং আপডেট করা হয়েছে।', 'info');
+            }
+        });
+
+        // Change Passcode
+        document.getElementById('change-pass-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const oldPass = document.getElementById('old-pass').value;
+            const newPass = document.getElementById('new-pass').value.trim();
+
+            if (oldPass !== getActivePasscode()) {
+                showToast('বর্তমান পাসকোডটি সঠিক নয়।', 'error');
+                return;
+            }
+            if (newPass.length < 3) {
+                showToast('নতুন পাসকোড কমপক্ষে ৩ অক্ষরের হতে হবে।', 'warning');
+                return;
+            }
+
+            localStorage.setItem(STORAGE_KEYS.PASSCODE, newPass);
+            document.getElementById('old-pass').value = '';
+            document.getElementById('new-pass').value = '';
+            showToast('পাসকোড সফলভাবে পরিবর্তন করা হয়েছে!', 'success');
+        });
+
+        // Format Bookmarks for Export
+        function getBookmarksText() {
+            const starred = state.messages.filter(m => state.bookmarks.has(m.id));
+            if (starred.length === 0) return null;
+            return starred.map(m => `[${formatBnDate(m.timestamp)}, ${formatBnTime(m.timestamp)}] ${m.sender}:\n${m.text || m.mediaLabel}`).join('\n\n---\n\n');
+        }
+
+        document.getElementById('btn-export-bookmarks').addEventListener('click', () => {
+            const text = getBookmarksText();
+            if (!text) {
+                showToast('এখনো কোনো মেসেজ বুকমার্ক করা হয়নি।', 'warning');
+                return;
+            }
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'bookmarked_memories.txt';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('বুকমার্ক ফাইল ডাউনলোড হচ্ছে...', 'success');
+        });
+
+        document.getElementById('btn-copy-bookmarks').addEventListener('click', () => {
+            const text = getBookmarksText();
+            if (!text) {
+                showToast('এখনো কোনো মেসেজ বুকমার্ক করা হয়নি।', 'warning');
+                return;
+            }
+            // Using document.execCommand for reliable iFrame support
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('সব বুকমার্ক কপি করা হয়েছে!', 'success');
+            } catch (err) {
+                showToast('কপি করা যায়নি।', 'error');
+            }
+            ta.remove();
+        });
+
+        // Initialize Lucide icons on load
+        lucide.createIcons();
+        passcodeInput.focus();
+    </script>
 </body>
 </html>
