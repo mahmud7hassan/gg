@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; form-action 'none'; base-uri 'none'">
 <title>আমাদের কথা</title>
 <style>
-:root{--bg:#e9eff1;--card:#fff;--ink:#17303b;--soft:#55707b;--line:#cbd8dc;--me:#1c5a6b;--meink:#fff;--mark:#f2b134;--bad:#a83227}
+:root{color-scheme:light dark;--bg:#e9eff1;--card:#fff;--ink:#17303b;--soft:#55707b;--line:#cbd8dc;--me:#1c5a6b;--meink:#fff;--mark:#f2b134;--bad:#a83227}
 @media(prefers-color-scheme:dark){:root{--bg:#10201f;--bg:#0f1d23;--card:#182b33;--ink:#e6eff1;--soft:#9db3bb;--line:#2d454f;--me:#2b7186;--bad:#ff9d90}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -21,7 +21,7 @@ button:hover{border-color:var(--me)}
 button:disabled{opacity:.5;cursor:default}
 button.main{background:var(--me);border-color:var(--me);color:var(--meink);font-weight:600}
 :focus-visible{outline:3px solid var(--mark);outline-offset:2px}
-input[type=password],input[type=search],select{width:100%;padding:.55rem .75rem;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+input[type=password],input[type=search],input[type=datetime-local],select{width:100%;padding:.55rem .75rem;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 .soft{color:var(--soft)}.err{color:var(--bad);min-height:1.6em;margin:.5rem 0 0}
 .gate{max-width:560px;margin:0 auto;padding:clamp(2rem,9vh,6rem) 1.1rem 3rem}
 .panel{background:var(--card);border-radius:14px;padding:1.2rem;margin-top:1rem}
@@ -41,6 +41,7 @@ main{max-width:960px;margin:auto;padding:1.6rem 1rem 4rem}
 .facts div{background:var(--card);padding:1rem}
 .facts b{display:block;font-size:1.65rem;line-height:1.3}
 .tools{display:grid;grid-template-columns:1fr 200px;gap:.6rem;margin-bottom:1rem}
+.when{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem}.when label{flex:1 1 230px}
 .chat{display:flex;flex-direction:column;gap:.3rem}
 .day{align-self:center;color:var(--soft);font-size:.88rem;margin:1.1rem 0 .4rem}
 .msg{max-width:min(78%,560px);display:flex;flex-direction:column;align-self:flex-start;align-items:flex-start}
@@ -51,6 +52,7 @@ main{max-width:960px;margin:auto;padding:1.6rem 1rem 4rem}
 .hit .bub{animation:hit 1.8s}
 @keyframes hit{0%,60%{box-shadow:0 0 0 5px var(--mark)}}
 .bub img,.big img{display:block;max-width:100%;max-height:340px;border-radius:10px;margin:.2rem 0}
+audio{display:block;width:280px;max-width:100%;height:44px;margin:.35rem 0}
 .meta{font-size:.8rem;color:var(--soft);padding:0 .3rem}
 .act{display:flex;gap:.4rem;margin:.3rem 0}
 .act button{font-size:.9rem;padding:.3rem .7rem}
@@ -83,7 +85,10 @@ const SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const EMBED = document.getElementById('embedded').textContent.trim();
 const embedded = EMBED ? JSON.parse(EMBED) : null;
 const SLOT = embedded ? 'v-' + embedded.salt : 'main';
-const ITER = 600000, MIN_PASS = 8, MAX_PHOTOS = 400;
+const ITER = 600000, MIN_PASS = 8, MAX_PHOTOS = 400, MAX_VOICE = 100 * 1024 * 1024;
+const VOICE = '🎤 ভয়েস মেসেজ', LABEL = /^(🎤 ভয়েস মেসেজ|🎬 ভিডিও|📎 ফাইল)$/u;
+const PIC_EXT = /\.(jpe?g|png|webp|gif)$/i, AUDIO_EXT = /\.(aac|m4a|mp3|wav|ogg|oga|opus|mp4)$/i;
+const MIME = {aac: 'audio/aac', m4a: 'audio/mp4', mp4: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav'};
 const app = document.getElementById('app');
 let data = null, key = null, salt = null, view = 'home', saveTimer = 0, saving = Promise.resolve(), idle = 0;
 
@@ -174,11 +179,12 @@ function parseChat(j) {
   for (const m of j.messages) {
     const t = Number(m.timestamp_ms ?? m.timestamp), s = fix(m.sender_name ?? m.senderName);
     if (!t || !s || m.is_unsent || m.isUnsent) continue;
-    const media = [...(m.photos || []), ...(m.gifs || []), ...(m.media || []), ...(m.sticker ? [m.sticker] : [])].map(x => base(fix(x.uri || ''))).filter(Boolean);
+    const media = [...(m.photos || []), ...(m.gifs || []), ...(m.media || []), ...(m.sticker ? [m.sticker] : []), ...(m.audio_files || [])].map(x => base(fix(x.uri || ''))).filter(Boolean);
     let x = fix(m.content ?? m.text ?? '');
     const link = fix(m.share?.link || '');
     if (link && !x.includes(link)) x = (x + '\n' + link).trim();
-    if (!x && !media.length) x = m.audio_files ? '🎤 ভয়েস মেসেজ' : m.videos ? '🎬 ভিডিও' : m.files ? '📎 ফাইল' : '';
+    if (!x && m.audio_files?.length) x = VOICE;
+    if (!x && !media.length) x = m.videos ? '🎬 ভিডিও' : m.files ? '📎 ফাইল' : '';
     if (!x && !media.length) continue;
     out.push({t, s, x, p: media, r: (m.reactions || []).map(r => fix(r.reaction))});
   }
@@ -190,35 +196,60 @@ async function shrink(file) {
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
   return c.toDataURL('image/jpeg', .76);
 }
+// Messenger saves both voice clips and videos as .mp4; only a video has a picture size.
+function probe(file) {
+  return new Promise(done => {
+    const url = URL.createObjectURL(file), v = h('video', {preload: 'metadata', muted: true});
+    const end = r => { clearTimeout(timer); v.removeAttribute('src'); URL.revokeObjectURL(url); done(r); };
+    const timer = setTimeout(() => end('unknown'), 8000);
+    v.onloadedmetadata = () => end(v.videoWidth ? 'video' : 'audio'); v.onerror = () => end('bad'); v.src = url;
+  });
+}
+const count = (media, kind) => Object.values(media).filter(u => u.startsWith('data:' + kind)).length;
 async function addFiles(files, target) {
   const notes = [], seen = new Set(target.msgs.map(m => m.t + '|' + m.s + '|' + m.x + '|' + m.p.join()));
-  let added = 0, photos = 0;
+  let added = 0, photos = 0, voices = 0, videos = 0, linked = 0;
+  // Chats added before voice support have no file name on their voice messages; adding the JSON again fills it in.
+  const bare = new Map(target.msgs.filter(m => m.x === VOICE && !m.p.length).map(m => [m.t + '|' + m.s, m]));
   for (const f of files.filter(f => /\.json$/i.test(f.name))) {
     try {
       for (const m of parseChat(JSON.parse(await f.text()))) {
         const id = m.t + '|' + m.s + '|' + m.x + '|' + m.p.join();
-        if (!seen.has(id)) { seen.add(id); target.msgs.push(m); added++; }
+        const old = m.x === VOICE && m.p.length && bare.get(m.t + '|' + m.s);
+        if (old) { old.p = m.p; bare.delete(m.t + '|' + m.s); seen.add(id); linked++; }
+        else if (!seen.has(id)) { seen.add(id); target.msgs.push(m); added++; }
       }
     } catch (e) { notes.push(f.name + ': ' + (e instanceof SyntaxError ? 'JSON ফাইলটি ঠিক নেই' : e.message)); }
   }
   target.msgs.sort((a, b) => a.t - b.t);
   const wanted = new Set(target.msgs.flatMap(m => m.p));
   for (const f of files.filter(f => /\.(jpe?g|png|webp|gif)$/i.test(f.name) && wanted.has(f.name) && !target.media[f.name])) {
-    if (Object.keys(target.media).length >= MAX_PHOTOS) { notes.push('সর্বোচ্চ ' + n(MAX_PHOTOS) + 'টি ছবি রাখা যায়, বাকিগুলো বাদ গেছে'); break; }
+    if (count(target.media, 'image') >= MAX_PHOTOS) { notes.push('সর্বোচ্চ ' + n(MAX_PHOTOS) + 'টি ছবি রাখা যায়, বাকিগুলো বাদ গেছে'); break; }
     try { target.media[f.name] = await shrink(f); photos++; } catch { notes.push(f.name + ': ছবিটি খোলা যায়নি'); }
   }
+  const sure = new Set(target.msgs.filter(m => m.x === VOICE).flatMap(m => m.p));
+  let room = MAX_VOICE - Object.values(target.media).reduce((t, u) => t + (u.startsWith('data:audio') ? u.length * .75 : 0), 0);
+  for (const f of files.filter(f => AUDIO_EXT.test(f.name) && wanted.has(f.name) && !target.media[f.name])) {
+    const kind = await probe(f), ext = f.name.split('.').pop().toLowerCase();
+    if (kind === 'video' || (kind === 'unknown' && ext === 'mp4' && !sure.has(f.name))) { videos++; continue; }
+    if (kind === 'bad') { notes.push(f.name + ': ভয়েসটি চালানো যায়নি'); continue; }
+    if (f.size > room) { notes.push('ভয়েসের মোট সীমা ১০০ MB, বাকিগুলো বাদ গেছে'); break; }
+    try { target.media[f.name] = await readURL(new Blob([f], {type: MIME[ext] || 'audio/ogg'})); room -= f.size; voices++; }
+    catch { notes.push(f.name + ': ভয়েসটি পড়া যায়নি'); }
+  }
+  if (videos) notes.push(n(videos) + 'টি ভিডিও বাদ গেছে');
   if (files.some(f => /\.zip$/i.test(f.name))) notes.push('ZIP আগে খুলে নিন, তারপর ভেতরের JSON দিন');
-  if (!added && !photos && !notes.length) notes.push('নতুন কোনো মেসেজ বা ছবি পাওয়া যায়নি');
-  return {added, photos, notes};
+  if (!added && !photos && !voices && !linked && !notes.length) notes.push('নতুন কোনো মেসেজ, ছবি বা ভয়েস পাওয়া যায়নি');
+  return {added, photos, voices, notes};
 }
 function picker(onFiles) {
-  const files = h('input', {type: 'file', multiple: true, accept: '.json,image/*', hidden: true, id: 'files'});
+  const files = h('input', {type: 'file', multiple: true, accept: '.json,image/*,audio/*,.mp4,.aac', hidden: true, id: 'files'});
   const folder = h('input', {type: 'file', hidden: true, webkitdirectory: true, id: 'folder'});
   const go = list => { const a = [...list]; if (a.length) onFiles(a); };
   for (const i of [files, folder]) i.addEventListener('change', () => { go(i.files); i.value = ''; });
   const box = h('div', {class: 'drop'}, h('p', {}, 'message_1.json এখানে টেনে আনুন, অথবা বেছে নিন'),
     h('div', {class: 'row'}, h('button', {type: 'button', class: 'main', onclick: () => files.click()}, 'JSON ফাইল বাছুন'),
-      h('button', {type: 'button', onclick: () => folder.click()}, 'ছবিসহ পুরো ফোল্ডার')), files, folder);
+      h('button', {type: 'button', onclick: () => folder.click()}, 'ছবি ও ভয়েসসহ ফোল্ডার')), files, folder);
   box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
   box.addEventListener('dragleave', () => box.classList.remove('over'));
   box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); go(e.dataTransfer.files); });
@@ -276,7 +307,7 @@ function gateSetup() {
     h('div', {class: 'panel'}, h('h2', {}, 'চ্যাট ফাইল দিন'), picker(async files => {
       info.textContent = 'পড়া হচ্ছে…';
       const r = await addFiles(files, draft);
-      info.textContent = [draft.msgs.length ? n(draft.msgs.length) + 'টি মেসেজ, ' + n(Object.keys(draft.media).length) + 'টি ছবি প্রস্তুত।' : '', ...r.notes].filter(Boolean).join(' ');
+      info.textContent = [draft.msgs.length ? n(draft.msgs.length) + 'টি মেসেজ, ' + n(count(draft.media, 'image')) + 'টি ছবি, ' + n(count(draft.media, 'audio')) + 'টি ভয়েস প্রস্তুত।' : '', ...r.notes].filter(Boolean).join(' ');
       names.replaceChildren(...nameChecks(draft)); rest.hidden = !draft.msgs.length;
     }), info, h('p', {class: 'soft', style: 'margin:.5rem 0 0'}, 'ফাইল কোথাও আপলোড হয় না, আপনার ব্রাউজারেই থাকে।')), rest,
     h('p', {style: 'margin-top:1rem'}, h('button', {onclick: demo}, 'নমুনা চ্যাট দিয়ে দেখুন'))));
@@ -298,9 +329,21 @@ function render(arg) {
   VIEWS[view][1](main, arg);
 }
 function go(v, arg) { view = v; scrollTo(0, 0); render(arg); }
+const isKind = (p, kind) => !!data.media[p]?.startsWith('data:' + kind);
+const soundURL = new Map();
+function sounds(m) {
+  return m.p.filter(p => isKind(p, 'audio')).map(p => {
+    if (!soundURL.has(p)) { const u = data.media[p], i = u.indexOf(','); soundURL.set(p, URL.createObjectURL(new Blob([fromB64(u.slice(i + 1))], {type: u.slice(5, u.indexOf(';'))}))); }
+    return h('audio', {controls: true, preload: 'metadata', src: soundURL.get(p), 'aria-label': 'ভয়েস মেসেজ, ' + m.s, onplay: e => document.querySelectorAll('audio').forEach(x => x !== e.target && x.pause())});
+  });
+}
+const full = m => [...body(m), ...sounds(m)];
 function body(m) {
-  const pics = m.p.map(p => data.media[p] ? h('img', {src: data.media[p], alt: 'চ্যাটের ছবি'}) : null).filter(Boolean);
-  return [...pics, m.x || (pics.length ? '' : '🖼️ ছবি (ফাইল যোগ করা হয়নি)')];
+  const pics = m.p.map(p => isKind(p, 'image') ? h('img', {src: data.media[p], alt: 'চ্যাটের ছবি'}) : null).filter(Boolean);
+  const missing = m.p.some(p => !data.media[p]) ? ' (ফাইল যোগ করা হয়নি)' : '';
+  const voice = m.x === VOICE || (!m.x && m.p.some(p => isKind(p, 'audio')));
+  if (voice) return [...pics, VOICE + missing];
+  return [...pics, m.x || (pics.length ? '' : (m.p.some(p => PIC_EXT.test(p)) ? '🖼️ ছবি' : '📎 ভিডিও বা ভয়েস') + missing)];
 }
 const empty = s => h('p', {class: 'panel'}, s);
 
@@ -309,12 +352,12 @@ function home(el) {
   const days = new Set(a.map(m => new Date(m.t).toDateString())).size, card = h('div');
   const memory = () => {
     const m = pick(a.filter(m => m.x.length > 12 || m.p.some(p => data.media[p]))) || pick(a);
-    card.replaceChildren(h('div', {class: 'big'}, body(m)), h('p', {class: 'soft'}, m.s + ', ' + day(m.t)),
+    card.replaceChildren(h('div', {class: 'big'}, full(m)), h('p', {class: 'soft'}, m.s + ', ' + day(m.t)),
       h('div', {class: 'row'}, h('button', {class: 'main', onclick: memory}, 'আরেকটি দেখুন'), h('button', {onclick: () => go('chat', m)}, 'চ্যাটে খুলুন')));
   };
   el.append(h('h1', {}, day(a[0].t) + ' থেকে শুরু'),
-    h('p', {class: 'soft'}, 'প্রথম মেসেজটি পাঠিয়েছিল ' + a[0].s + '।'), h('div', {class: 'big'}, body(a[0])),
-    h('div', {class: 'facts'}, [[a.length, 'মোট মেসেজ'], [days, 'দিন কথা হয়েছে'], [a.filter(m => m.p.length).length, 'ছবির মেসেজ'], [a.filter(m => m.f).length, 'প্রিয় মেসেজ']].map(([v, l]) => h('div', {}, h('b', {}, n(v)), l))),
+    h('p', {class: 'soft'}, 'প্রথম মেসেজটি পাঠিয়েছিল ' + a[0].s + '।'), h('div', {class: 'big'}, full(a[0])),
+    h('div', {class: 'facts'}, [[a.length, 'মোট মেসেজ'], [days, 'দিন কথা হয়েছে'], [a.filter(m => m.p.some(p => PIC_EXT.test(p))).length, 'ছবির মেসেজ'], [a.filter(m => m.f).length, 'প্রিয় মেসেজ']].map(([v, l]) => h('div', {}, h('b', {}, n(v)), l))),
     h('h2', {}, 'হঠাৎ একটি স্মৃতি'), card);
   memory();
 }
@@ -323,11 +366,12 @@ function chat(el, target) {
   const list = h('div', {class: 'chat'}), found = h('div'), PAGE = 80;
   let from, to, open = null;
   const months = new Map(); a.forEach((m, i) => { const d = new Date(m.t), k = d.getFullYear() + '-' + d.getMonth(); if (!months.has(k)) months.set(k, [i, d.toLocaleDateString('bn-BD', {month: 'long', year: 'numeric'})]); });
-  const jump = m => { const i = Math.max(0, a.indexOf(m)); from = Math.max(0, i - 25); to = Math.min(a.length, i + PAGE); draw();
+  const nearest = t => a.reduce((b, m) => !m.h && (!b || Math.abs(m.t - t) < Math.abs(b.t - t)) ? m : b, null);
+  const jump = m => { if (m.h) m = nearest(m.t); if (!m) return; const i = Math.max(0, a.indexOf(m)); from = Math.max(0, i - 25); to = Math.min(a.length, i + PAGE); draw();
     const node = list.querySelector('[data-i="' + i + '"]'); node.scrollIntoView({block: 'center'}); node.classList.add('hit'); };
   const bubble = (m, i) => {
     const node = h('div', {class: 'msg' + (mine(m) ? ' mine' : '') + (m.f ? ' fav' : ''), 'data-i': i},
-      h('button', {class: 'bub', 'aria-expanded': String(open === m), onclick: () => { const old = open; open = open === m ? null : m; [old, m].forEach(swap); }}, body(m)),
+      h('button', {class: 'bub', 'aria-expanded': String(open === m), onclick: () => { const old = open; open = open === m ? null : m; [old, m].forEach(swap); }}, body(m)), sounds(m),
       h('span', {class: 'meta'}, clock(m.t) + (m.r.length ? ' ' + m.r.join('') : '') + (m.f ? ' ★' : '')));
     if (open === m) node.append(h('div', {class: 'act'},
       h('button', {onclick: () => { m.f = !m.f; save(); swap(m); }}, m.f ? 'প্রিয় থেকে সরান' : '★ প্রিয়তে রাখুন'),
@@ -349,13 +393,23 @@ function chat(el, target) {
       ...r.slice(0, 100).map(m => h('button', {class: 'res', onclick: () => { search.value = ''; found.replaceChildren(); list.hidden = false; jump(m); }}, m.x.slice(0, 200), h('br'), h('span', {class: 'meta'}, m.s + ', ' + day(m.t)))));
   }});
   const sel = h('select', {'aria-label': 'মাস বাছুন', onchange: () => { search.value = ''; found.replaceChildren(); list.hidden = false; jump(a[sel.value]); }}, [...months.values()].map(([i, l]) => h('option', {value: i}, l)));
-  el.append(h('div', {class: 'tools'}, search, sel), h('p', {class: 'soft'}, 'মেসেজে চাপ দিলে প্রিয়তে রাখা বা লুকানো যাবে।'), found, list);
+  const local = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  const when = h('input', {type: 'datetime-local', id: 'when', required: true, min: local(a[0].t), max: local(a.at(-1).t + 6e4), value: local((target || a[0]).t)});
+  const visit = t => {
+    const m = nearest(t); if (!m) return;
+    search.value = ''; found.replaceChildren(); list.hidden = false; when.value = local(m.t); jump(m);
+    toast((Math.abs(m.t - t) < 6e4 ? '' : 'সবচেয়ে কাছের মেসেজ: ') + day(m.t) + ', ' + clock(m.t));
+  };
+  const goto = h('form', {class: 'when', onsubmit: e => { e.preventDefault(); visit(new Date(when.value).getTime()); }},
+    h('label', {}, 'তারিখ ও সময়', when), h('button', {class: 'main'}, 'এই সময়ে যান'),
+    h('button', {type: 'button', onclick: () => { const r = a.filter(m => !m.h); if (r.length) visit(pick(r).t); }}, '🎲 এলোমেলো সময়'));
+  el.append(h('div', {class: 'tools'}, search, sel), goto, h('p', {class: 'soft'}, 'মেসেজে চাপ দিলে প্রিয়তে রাখা বা লুকানো যাবে।'), found, list);
   from = 0; to = Math.min(a.length, PAGE); if (target) jump(target); else draw();
 }
 function fav(el) {
   const a = shown().filter(m => m.f); el.append(h('h1', {}, 'প্রিয় মুহূর্ত'));
   if (!a.length) return el.append(empty('এখনো কিছু নেই। চ্যাটে কোনো মেসেজে চাপ দিয়ে ★ প্রিয়তে রাখুন।'));
-  el.append(h('div', {class: 'time'}, a.map(m => h('section', {}, h('h3', {}, day(m.t)), h('div', {class: 'big', style: 'margin-top:.3rem'}, body(m)),
+  el.append(h('div', {class: 'time'}, a.map(m => h('section', {}, h('h3', {}, day(m.t)), h('div', {class: 'big', style: 'margin-top:.3rem'}, full(m)),
     h('div', {class: 'row', style: 'margin-bottom:2rem'}, h('span', {class: 'soft'}, m.s), h('button', {onclick: () => go('chat', m)}, 'চ্যাটে খুলুন'))))));
 }
 function bars(vals, labels) {
@@ -369,6 +423,7 @@ function stats(el) {
   const skip = new Set('আমি তুমি আপনি আমার তোমার আপনার এটা ওটা একটা একটু করে কিন্তু আছে নাই হয়ে থেকে the and you for that this have what are not was https http www com'.split(' '));
   for (const m of a) {
     const d = new Date(m.t), k = d.toLocaleDateString('bn-BD', {month: 'short', year: 'numeric'}); hrs[d.getHours()]++; mon.set(k, (mon.get(k) || 0) + 1);
+    if (LABEL.test(m.x)) continue;
     for (const w of m.x.toLowerCase().split(/[^\p{L}\p{M}]+/u)) if (w.length > 2 && !skip.has(w)) words['_' + w] = (words['_' + w] || 0) + 1;
     for (const e of m.x.match(/\p{Extended_Pictographic}/gu) || []) if (!'©®™'.includes(e)) emo[e] = (emo[e] || 0) + 1;
   }
@@ -384,7 +439,7 @@ function stats(el) {
       h('div', {class: 'panel'}, h('h2', {}, 'বেশি ব্যবহৃত ইমোজি'), Object.keys(emo).length ? h('ul', {class: 'rank'}, top(emo)) : h('p', {class: 'soft'}, 'কোনো ইমোজি নেই।'))));
 }
 function quiz(el) {
-  const a = shown().filter(m => m.x.length >= 8 && m.x.length <= 220 && !m.x.includes('http')), box = h('div', {'aria-live': 'polite'});
+  const a = shown().filter(m => m.x.length >= 8 && m.x.length <= 220 && !LABEL.test(m.x) && !m.x.includes('http')), box = h('div', {'aria-live': 'polite'});
   let right = 0, total = 0;
   el.append(h('h1', {}, 'কে বলেছিল?'), h('p', {class: 'soft'}, 'মেসেজ দেখে বলুন কে পাঠিয়েছিল।'), box);
   if (!a.some(mine) || a.every(mine)) return box.append(empty('খেলার জন্য দুজনেরই কয়েকটি মেসেজ লাগবে।'));
@@ -400,8 +455,8 @@ function quiz(el) {
 function settings(el) {
   const hidden = data.msgs.filter(m => m.h).length, info = h('p', {class: 'err', role: 'status'});
   el.append(h('h1', {}, 'সেটিংস'),
-    h('div', {class: 'panel'}, h('h2', {}, 'আরও চ্যাট বা ছবি যোগ করুন'), h('p', {class: 'soft'}, 'একই মেসেজ দুবার দিলে একবারই থাকবে।'), picker(async files => {
-      info.textContent = 'পড়া হচ্ছে…'; const r = await addFiles(files, data); save(); render(); toast([n(r.added) + 'টি মেসেজ ও ' + n(r.photos) + 'টি ছবি যোগ হয়েছে।', ...r.notes].join(' '));
+    h('div', {class: 'panel'}, h('h2', {}, 'আরও চ্যাট, ছবি বা ভয়েস যোগ করুন'), h('p', {class: 'soft'}, 'একই মেসেজ দুবার দিলে একবারই থাকবে।'), picker(async files => {
+      info.textContent = 'পড়া হচ্ছে…'; const r = await addFiles(files, data); save(); render(); toast([n(r.added) + 'টি মেসেজ, ' + n(r.photos) + 'টি ছবি ও ' + n(r.voices) + 'টি ভয়েস যোগ হয়েছে।', ...r.notes].join(' '));
     }), info),
     h('div', {class: 'panel'}, h('h2', {}, 'আপনার নাম'), nameChecks(data)),
     h('div', {class: 'panel'}, h('h2', {}, 'লুকানো মেসেজ: ' + n(hidden) + 'টি'), h('button', {disabled: !hidden, onclick: () => { data.msgs.forEach(m => delete m.h); save(); render(); }}, 'সব ফিরিয়ে আনুন')),
