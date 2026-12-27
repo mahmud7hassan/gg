@@ -2,15 +2,15 @@
 <html lang="bn" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>স্মৃতি — Messenger Memory Archive</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>মেসেঞ্জার মেমোরি আর্কাইভ</title>
 
-    <!-- Google Fonts: Hind Siliguri (Bengali) & Inter (English/UI) -->
+    <!-- Google Font: Hind Siliguri -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS via CDN -->
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -18,40 +18,43 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['"Hind Siliguri"', '"Inter"', 'system-ui', 'sans-serif'],
-                        inter: ['"Inter"', 'sans-serif'],
+                        sans: ['"Hind Siliguri"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
                     },
                     colors: {
                         pitch: '#000000',
-                        surface: '#0a0a0c',
-                        surfaceLight: '#121216',
-                        borderDark: '#222226',
+                        surface: '#0a0a0a',
+                        surfaceHover: '#141414',
+                        borderDark: '#222222',
+                        bubbleMe: '#ffffff',
+                        bubbleThem: '#141414',
                     }
                 }
             }
         }
     </script>
 
-    <!-- Lucide Icons via CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- Minimal Custom Styles for Scrollbars & Animations -->
+    <!-- Minimal Custom CSS for Scrollbars, Animations & Audio/Highlight -->
     <style>
-        html, body {
-            background-color: #000000;
-            color: #f4f4f5;
-            font-family: 'Hind Siliguri', 'Inter', sans-serif;
-            overflow-x: hidden;
+        * {
+            font-family: 'Hind Siliguri', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Custom Sleek Dark Scrollbar */
+        html, body {
+            background-color: #000000;
+            color: #f4f4f5;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Sleek dark scrollbars */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: transparent;
+            background: #000000;
         }
         ::-webkit-scrollbar-thumb {
             background: #27272a;
@@ -61,1457 +64,2072 @@
             background: #3f3f46;
         }
 
-        /* Wrong Password Shake Animation */
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(12, 12, 14, 0.78);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+        }
+
+        /* Shake animation for wrong passcode */
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-8px); }
-            40%, 80% { transform: translateX(8px); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
         }
         .animate-shake {
             animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
         }
 
-        /* Subtle Fade In */
+        /* Subtle fade in */
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
         .animate-fade-in {
-            animation: fadeIn 0.25s ease-out forwards;
+            animation: fadeIn 0.22s ease-out forwards;
         }
 
-        /* Search Highlight */
+        /* Search highlight */
         mark.search-hl {
-            background-color: rgba(251, 191, 36, 0.35);
-            color: #fef3c7;
+            background-color: #facc15;
+            color: #000000;
             padding: 0 2px;
             border-radius: 3px;
+            font-weight: 600;
         }
 
-        /* Glassmorphism Utility */
-        .glass {
-            background: rgba(10, 10, 12, 0.78);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+        /* Dark color scheme for native date picker & audio */
+        input[type="date"] {
+            color-scheme: dark;
+        }
+        audio {
+            height: 36px;
+            max-width: 100%;
+            border-radius: 9999px;
+            filter: invert(0.92) hue-rotate(180deg);
+        }
+        .bubble-me audio {
+            filter: none;
         }
 
-        /* Hide date picker icon inversion on dark mode */
-        input[type="date"]::-webkit-calendar-picker-indicator {
-            filter: invert(0.8);
-            cursor: pointer;
+        /* Drag & Drop active highlight */
+        .drop-active {
+            border-color: #ffffff !important;
+            background-color: rgba(255, 255, 255, 0.06) !important;
+        }
+
+        /* Message word wrapping */
+        .msg-text {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            white-space: pre-wrap;
         }
     </style>
 </head>
-<body class="bg-pitch text-zinc-100 min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+<body class="bg-pitch text-zinc-100 antialiased selection:bg-white selection:text-black">
 
-    <!-- ===================================================================== -->
-    <!-- TOAST NOTIFICATION CONTAINER                                          -->
-    <!-- ===================================================================== -->
-    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
-
-    <!-- ===================================================================== -->
-    <!-- 1. LOCK SCREEN (PASSWORD PROTECTION)                                  -->
-    <!-- ===================================================================== -->
-    <section id="lock-screen" class="fixed inset-0 z-50 bg-pitch flex items-center justify-center p-4 transition-opacity duration-300">
+    <!-- ==================== LOCK SCREEN ==================== -->
+    <div id="lockScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-black p-4 transition-opacity duration-300">
         <!-- Subtle ambient glow -->
-        <div class="absolute inset-0 overflow-hidden pointer-events-none">
-            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] h-[320px] sm:w-[480px] sm:h-[480px] bg-indigo-600/10 rounded-full blur-[120px]"></div>
+        <div class="pointer-events-none absolute inset-0 overflow-hidden">
+            <div class="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.03] blur-3xl"></div>
         </div>
 
-        <div id="lock-card" class="relative w-full max-w-sm bg-surface border border-borderDark rounded-3xl p-7 sm:p-8 shadow-2xl flex flex-col items-center text-center">
-            <div class="w-14 h-14 rounded-2xl bg-surfaceLight border border-borderDark flex items-center justify-center mb-5 shadow-inner">
-                <i data-lucide="lock" class="w-6 h-6 text-indigo-400"></i>
+        <div id="lockCard" class="glass-panel relative w-full max-w-sm rounded-3xl p-8 text-center shadow-2xl">
+            <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 text-white shadow-inner">
+                <!-- Lock SVG -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
             </div>
-            
-            <h1 class="text-2xl font-semibold tracking-tight text-white mb-1">স্মৃতি আর্কাইভ</h1>
-            <p class="text-sm text-zinc-400 mb-7">ব্যক্তিগত কথোপকথন দেখতে পাসকোড দিন</p>
 
-            <form id="unlock-form" class="w-full space-y-4">
+            <h1 class="text-2xl font-bold tracking-tight text-white">মেমোরি আর্কাইভ</h1>
+            <p class="mt-1.5 text-sm text-zinc-400">প্রবেশ করতে আপনার পাসকোড দিন</p>
+
+            <form id="unlockForm" class="mt-6 space-y-4">
                 <div class="relative">
-                    <input 
-                        type="password" 
-                        id="passcode-input" 
-                        placeholder="পাসকোড লিখুন..." 
+                    <input
+                        id="passcodeInput"
+                        type="password"
                         autocomplete="off"
-                        class="w-full bg-pitch border border-borderDark focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 py-3.5 pr-12 text-center text-lg tracking-widest text-white placeholder:text-zinc-600 placeholder:tracking-normal placeholder:text-sm outline-none transition-all font-inter"
+                        placeholder="পাসকোড লিখুন..."
+                        class="w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-3.5 text-center text-lg tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-zinc-600 focus:border-white focus:outline-none transition"
+                        required
                     >
-                    <button 
-                        type="button" 
-                        id="toggle-pass-btn" 
-                        aria-label="পাসওয়ার্ড দেখুন"
-                        class="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-zinc-300 transition-colors rounded-xl"
+                    <button
+                        type="button"
+                        id="togglePassVisibility"
+                        class="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-500 hover:text-white transition"
+                        title="পাসকোড দেখুন/লুকান"
                     >
-                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
                     </button>
                 </div>
 
-                <p id="lock-error" class="text-xs text-rose-400 hidden">ভুল পাসকোড! আবার চেষ্টা করুন।</p>
+                <p id="lockError" class="hidden text-xs font-medium text-red-400">ভুল পাসকোড! আবার চেষ্টা করুন।</p>
 
-                <button 
-                    type="submit" 
-                    class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white font-medium py-3.5 rounded-2xl transition-all shadow-lg shadow-indigo-950/50 flex items-center justify-center gap-2"
+                <button
+                    type="submit"
+                    class="w-full rounded-2xl bg-white py-3.5 text-sm font-semibold text-black hover:bg-zinc-200 active:scale-[0.99] transition"
                 >
-                    <span>আনলক করুন</span>
-                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    আনলক করুন
                 </button>
             </form>
 
-            <p class="mt-6 text-[11px] text-zinc-600 font-inter">
-                Default PIN: <span class="text-zinc-500">1234</span> (সেটিংস থেকে পরিবর্তনযোগ্য)
-            </p>
-        </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- 2. UPLOAD / WELCOME SCREEN                                            -->
-    <!-- ===================================================================== -->
-    <section id="upload-screen" class="hidden flex-1 flex flex-col items-center justify-center p-4 sm:p-6 relative min-h-screen">
-        <!-- Top-right quick lock button -->
-        <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center gap-2">
-            <button id="upload-lock-btn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface border border-borderDark hover:bg-surfaceLight text-zinc-400 hover:text-zinc-200 text-xs transition-colors">
-                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                <span>লক করুন</span>
-            </button>
-        </div>
-
-        <div class="w-full max-w-xl mx-auto flex flex-col items-center text-center animate-fade-in">
-            <!-- Privacy Badge -->
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/40 border border-emerald-800/40 text-emerald-300 text-xs mb-6">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>সম্পূর্ণ লোকাল — আপনার ফাইল কোনো সার্ভারে আপলোড হয় না।</span>
-            </div>
-
-            <h2 class="text-2xl sm:text-3xl font-semibold text-white mb-2">মেসেঞ্জার চ্যাট আর্কাইভ</h2>
-            <p class="text-sm sm:text-base text-zinc-400 mb-8 max-w-md">
-                আপনার ডাউনলোড করা Messenger <span class="font-inter text-zinc-300">.json</span> ফাইল আপলোড করুন। একাধিক ফাইল (<span class="font-inter text-zinc-300">message_1.json, message_2.json</span>) একসাথে সিলেক্ট করতে পারবেন।
-            </p>
-
-            <!-- Drag & Drop Zone -->
-            <div 
-                id="drop-zone" 
-                class="w-full bg-surface border-2 border-dashed border-borderDark hover:border-indigo-500/60 hover:bg-surfaceLight/50 rounded-3xl p-8 sm:p-12 transition-all cursor-pointer group flex flex-col items-center justify-center"
-            >
-                <div class="w-16 h-16 rounded-2xl bg-surfaceLight border border-borderDark group-hover:scale-105 group-hover:border-indigo-500/40 transition-all flex items-center justify-center mb-4">
-                    <i data-lucide="upload-cloud" class="w-7 h-7 text-indigo-400"></i>
+            <div class="mt-6 flex flex-col items-center gap-2 border-t border-zinc-900 pt-5">
+                <p id="defaultPassHint" class="text-xs text-zinc-500">ডিফল্ট পাসকোড: <span class="font-mono text-zinc-300">1234</span></p>
+                <div class="inline-flex items-center gap-1.5 rounded-full border border-zinc-900 bg-zinc-950/80 px-3 py-1 text-[11px] text-zinc-400">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                    ১০০% অফলাইন • কোনো ডেটা আপলোড হয় না
                 </div>
-                <p class="text-base font-medium text-zinc-200 mb-1">JSON ফাইল এখানে ড্র্যাগ করে ছাড়ুন</p>
-                <p class="text-xs text-zinc-500 mb-5">অথবা ক্লিক করে আপনার ডিভাইস থেকে ফাইল বেছে নিন</p>
-                
-                <span class="px-5 py-2.5 rounded-xl bg-zinc-100 text-pitch font-medium text-sm group-hover:bg-white transition-colors">
-                    ফাইল সিলেক্ট করুন (Upload JSON)
-                </span>
-                <input type="file" id="json-file-input" accept=".json,application/json" multiple class="hidden">
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP ==================== -->
+    <div id="appContainer" class="hidden h-screen w-full flex-col bg-black">
+
+        <!-- Header -->
+        <header class="z-20 flex shrink-0 items-center justify-between gap-2 border-b border-zinc-900 bg-black/90 px-3 py-2.5 backdrop-blur-md sm:px-5">
+            <div class="flex min-w-0 items-center gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="headerTitle" class="truncate text-base font-bold text-white sm:text-lg">মেসেঞ্জার মেমোরি আর্কাইভ</h1>
+                    <p id="headerSubtitle" class="truncate text-xs text-zinc-400">লোকাল চ্যাট ভিউয়ার</p>
+                </div>
             </div>
 
-            <!-- Action Row -->
-            <div class="w-full flex flex-col sm:flex-row items-center justify-center gap-3 mt-6">
-                <button 
-                    id="load-demo-btn" 
-                    class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-surface border border-borderDark hover:bg-surfaceLight hover:border-zinc-700 text-zinc-200 text-sm font-medium transition-all flex items-center justify-center gap-2"
-                >
-                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-                    <span>ডেমো চ্যাট দেখুন</span>
+            <!-- Header Actions -->
+            <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <!-- Quick "Me" Selector (shown when chat loaded) -->
+                <div id="headerMeWrap" class="hidden items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 md:flex">
+                    <span class="text-xs text-zinc-400">আমি কে?</span>
+                    <select id="headerMeSelect" class="max-w-[130px] bg-transparent text-xs font-medium text-white focus:outline-none cursor-pointer"></select>
+                </div>
+
+                <!-- Toggle Filter Bar (mobile) -->
+                <button id="btnToggleFilters" class="hidden rounded-xl border border-zinc-800 bg-zinc-950 p-2.5 text-zinc-300 hover:border-zinc-600 hover:text-white transition" title="সার্চ ও ফিল্টার">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
                 </button>
-                <button 
-                    id="back-to-chat-btn" 
-                    class="hidden w-full sm:w-auto px-5 py-3 rounded-2xl bg-indigo-600/15 border border-indigo-500/30 hover:bg-indigo-600/25 text-indigo-300 text-sm font-medium transition-all flex items-center justify-center gap-2"
-                >
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    <span>আগের চ্যাটে ফিরে যান</span>
+
+                <!-- Add Files Button (when chat loaded) -->
+                <button id="btnHeaderAddFiles" class="hidden rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-medium text-zinc-200 hover:border-zinc-600 hover:text-white transition sm:inline-flex items-center gap-1.5" title="নতুন ফাইল বা ফোল্ডার যোগ করুন">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>ফাইল</span>
                 </button>
-            </div>
 
-            <!-- Quick Help Accordion -->
-            <details class="w-full mt-8 text-left bg-surface border border-borderDark rounded-2xl overflow-hidden">
-                <summary class="px-5 py-3.5 text-xs sm:text-sm text-zinc-300 font-medium cursor-pointer flex items-center justify-between hover:bg-surfaceLight/50 transition-colors list-none">
-                    <span class="flex items-center gap-2">
-                        <i data-lucide="help-circle" class="w-4 h-4 text-zinc-500"></i>
-                        কিভাবে Messenger থেকে JSON ফাইল ডাউনলোড করবেন?
-                    </span>
-                    <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500"></i>
-                </summary>
-                <div class="px-5 pb-4 pt-1 text-xs text-zinc-400 space-y-2 border-t border-borderDark/60 leading-relaxed">
-                    <p>১. Facebook-এ গিয়ে <b>Settings &amp; privacy &gt; Settings &gt; Accounts Center</b>-এ যান।</p>
-                    <p>২. <b>Your information and permissions &gt; Download your information</b> সিলেক্ট করুন।</p>
-                    <p>৩. শুধু <b>Messages</b> টিক দিন এবং নিচে Format হিসেবে অবশ্যই <b>JSON</b> (HTML নয়) বেছে নিন।</p>
-                    <p>৪. ফাইল তৈরি হলে ডাউনলোড করে আনজিপ করুন। <span class="font-inter text-zinc-300">inbox</span> ফোল্ডারের ভেতর কাঙ্ক্ষিত ব্যক্তির নামের ফোল্ডারে <span class="font-inter text-zinc-300">message_1.json</span> ফাইলটি পাবেন।</p>
-                    <p class="text-emerald-400/90 pt-1">💡 মেসেঞ্জারের ভাঙা বাংলা ফন্ট (Mojibake) এই অ্যাপ নিজে থেকেই স্বয়ংক্রিয়ভাবে ঠিক করে নেবে!</p>
-                </div>
-            </details>
-        </div>
-    </section>
+                <!-- Stats Button -->
+                <button id="btnStats" class="hidden rounded-xl border border-zinc-800 bg-zinc-950 p-2.5 text-zinc-300 hover:border-zinc-600 hover:text-white transition" title="পরিসংখ্যান">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                </button>
 
-    <!-- ===================================================================== -->
-    <!-- 3. MAIN CHAT INTERFACE                                                -->
-    <!-- ===================================================================== -->
-    <section id="chat-screen" class="hidden flex-1 flex flex-col h-screen max-h-screen overflow-hidden relative">
-        
-        <!-- Sticky Glassmorphism Header -->
-        <header class="glass border-b border-borderDark z-30 shrink-0">
-            <div class="max-w-4xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
-                
-                <!-- Left: Partner Info -->
-                <div class="flex items-center gap-3 min-w-0">
-                    <div id="partner-avatar" class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500/20 to-violet-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 font-semibold text-base shrink-0">
-                        ত
-                    </div>
-                    <div class="min-w-0">
-                        <h2 id="partner-name" class="text-sm sm:text-base font-semibold text-white truncate">কথোপকথন</h2>
-                        <p id="header-subtitle" class="text-[11px] sm:text-xs text-zinc-400 truncate">০টি মেসেজ</p>
-                    </div>
-                </div>
+                <!-- Settings Button -->
+                <button id="btnSettings" class="rounded-xl border border-zinc-800 bg-zinc-950 p-2.5 text-zinc-300 hover:border-zinc-600 hover:text-white transition" title="সেটিংস">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
 
-                <!-- Right: Quick Action Buttons -->
-                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                    <button id="btn-toggle-search" title="Search / খুঁজুন" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors">
-                        <i data-lucide="search" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
-                    </button>
-                    <button id="btn-toggle-bookmarks" title="বুকমার্ক করা স্মৃতি" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-amber-400 hover:bg-surfaceLight transition-colors relative">
-                        <i data-lucide="star" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
-                        <span id="bookmark-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
-                    </button>
-                    <button id="btn-open-stats" title="Stats / পরিসংখ্যান" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-indigo-400 hover:bg-surfaceLight transition-colors">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
-                    </button>
-                    <button id="btn-open-settings" title="সেটিংস" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors">
-                        <i data-lucide="settings" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
-                    </button>
-                    <div class="w-px h-5 bg-borderDark mx-0.5 hidden sm:block"></div>
-                    <button id="btn-upload-new" title="নতুন JSON আপলোড" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors">
-                        <i data-lucide="folder-up" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
-                    </button>
-                    <button id="btn-lock-chat" title="লক করুন" class="p-2 sm:p-2.5 rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-surfaceLight transition-colors">
-                        <i data-lucide="lock" class="w-4 h-4 sm:w-[18px] sm:h-[18px]"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Expandable Search & Filter Bar -->
-            <div id="search-bar" class="hidden border-t border-borderDark/80 bg-surface/95">
-                <div class="max-w-4xl mx-auto px-3 sm:px-5 py-3 space-y-2.5">
-                    <!-- Search Input Row -->
-                    <div class="flex items-center gap-2">
-                        <div class="relative flex-1">
-                            <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                            <input 
-                                type="text" 
-                                id="search-input" 
-                                placeholder="মেসেজ খুঁজুন..." 
-                                class="w-full bg-pitch border border-borderDark focus:border-indigo-500/60 rounded-xl pl-10 pr-20 py-2 text-sm text-white placeholder:text-zinc-500 outline-none"
-                            >
-                            <span id="search-count" class="hidden absolute right-9 top-1/2 -translate-y-1/2 text-[11px] text-zinc-400 bg-surfaceLight px-2 py-0.5 rounded-md">০টি</span>
-                            <button id="search-clear" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-200">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Filter Chips Row -->
-                    <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs no-scrollbar">
-                        <button id="chip-all" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium shrink-0 transition-colors">সব মেসেজ</button>
-                        <button id="chip-bookmarked" class="px-3 py-1.5 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 hover:text-amber-300 shrink-0 flex items-center gap-1 transition-colors">
-                            <i data-lucide="star" class="w-3 h-3"></i>
-                            <span>শুধু বুকমার্ক</span>
-                        </button>
-                        <select id="filter-sender" class="px-3 py-1.5 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 outline-none shrink-0 cursor-pointer">
-                            <option value="all">সব প্রেরক</option>
-                        </select>
-                        <input type="date" id="filter-date" title="নির্দিষ্ট তারিখে যান" class="px-3 py-1 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 outline-none shrink-0 font-inter text-xs">
-                        <button id="filter-reset" class="hidden px-2.5 py-1.5 rounded-lg text-rose-400 hover:bg-rose-950/30 shrink-0">রিসেট</button>
-                    </div>
-                </div>
+                <!-- Lock Button -->
+                <button id="btnLock" class="rounded-xl border border-zinc-800 bg-zinc-950 p-2.5 text-zinc-300 hover:border-red-900 hover:bg-red-950/40 hover:text-red-400 transition" title="লক করুন">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </button>
             </div>
         </header>
 
-        <!-- Chat Messages Scrollable Container -->
-        <main id="chat-container" class="flex-1 overflow-y-auto px-3 sm:px-5 py-4 scroll-smooth">
-            <div class="max-w-3xl mx-auto flex flex-col">
-                
-                <!-- Load Older Messages Button -->
-                <div id="load-more-wrap" class="hidden flex justify-center mb-6">
-                    <button id="btn-load-more" class="px-4 py-2 rounded-full bg-surface border border-borderDark hover:bg-surfaceLight text-xs text-zinc-300 hover:text-white transition-all flex items-center gap-1.5 shadow-md">
-                        <i data-lucide="history" class="w-3.5 h-3.5 text-indigo-400"></i>
-                        <span id="load-more-text">আরও পুরনো মেসেজ লোড করুন</span>
+        <!-- Hidden File Inputs -->
+        <input type="file" id="jsonFileInput" multiple accept=".json,application/json" class="hidden">
+        <input type="file" id="folderFileInput" webkitdirectory directory multiple class="hidden">
+
+        <!-- ==================== LOADER / EMPTY VIEW ==================== -->
+        <main id="loaderView" class="flex flex-1 flex-col items-center justify-center overflow-y-auto p-4 sm:p-8">
+            <div id="dropZone" class="w-full max-w-xl rounded-3xl border-2 border-dashed border-zinc-800 bg-surface p-7 text-center transition-all sm:p-10">
+                <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-zinc-800 bg-black text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                </div>
+
+                <h2 class="text-xl font-bold text-white sm:text-2xl">আপনার চ্যাট আর্কাইভ লোড করুন</h2>
+                <p class="mt-2 text-sm text-zinc-400">
+                    এখানে <code class="rounded bg-zinc-900 px-1.5 py-0.5 text-xs text-zinc-200">.json</code> ফাইল ড্র্যাগ ও ড্রপ করুন, অথবা ছবি/ভয়েস/ভিডিওসহ দেখতে পুরো চ্যাট ফোল্ডার সিলেক্ট করুন।
+                </p>
+
+                <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
+                    <button id="btnSelectFolder" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-black hover:bg-zinc-200 active:scale-[0.99] transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                        </svg>
+                        পুরো ফোল্ডার সিলেক্ট করুন
+                    </button>
+
+                    <button id="btnSelectJson" class="inline-flex items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-950 px-5 py-3.5 text-sm font-semibold text-white hover:border-zinc-500 hover:bg-zinc-900 active:scale-[0.99] transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        JSON ফাইল সিলেক্ট করুন
                     </button>
                 </div>
 
-                <!-- Messages List -->
-                <div id="messages-list" class="flex flex-col space-y-1"></div>
-
-                <!-- Empty State (When search/filter matches nothing) -->
-                <div id="empty-state" class="hidden py-20 flex flex-col items-center text-center text-zinc-500">
-                    <i data-lucide="message-square-off" class="w-10 h-10 mb-3 opacity-50"></i>
-                    <p class="text-sm text-zinc-400">কোনো মেসেজ পাওয়া যায়নি</p>
-                    <p class="text-xs mt-1">অন্য কোনো শব্দ বা ফিল্টার দিয়ে চেষ্টা করুন।</p>
+                <div class="mt-5">
+                    <button id="btnLoadDemo" class="text-xs font-medium text-zinc-400 underline decoration-zinc-700 underline-offset-4 hover:text-white hover:decoration-white transition">
+                        ডেমো চ্যাট দেখুন
+                    </button>
                 </div>
 
-                <!-- Bottom Padding -->
-                <div class="h-12"></div>
+                <!-- Supported Formats & Privacy Info -->
+                <div class="mt-8 grid grid-cols-1 gap-2.5 border-t border-zinc-900 pt-6 text-left text-xs text-zinc-400 sm:grid-cols-2">
+                    <div class="rounded-2xl border border-zinc-900 bg-black/60 p-3">
+                        <p class="font-semibold text-zinc-200">ডুয়াল ফরম্যাট সাপোর্ট</p>
+                        <p class="mt-0.5 text-[11px] text-zinc-500">নতুন Messenger E2EE JSON এবং পুরোনো Classic Facebook JSON — দুটোই সমর্থিত।</p>
+                    </div>
+                    <div class="rounded-2xl border border-zinc-900 bg-black/60 p-3">
+                        <p class="font-semibold text-zinc-200">সম্পূর্ণ প্রাইভেসি</p>
+                        <p class="mt-0.5 text-[11px] text-zinc-500">সব ফাইল শুধুমাত্র আপনার ব্রাউজারেই প্রসেস হয়। কোনো সার্ভারে কিছুই পাঠানো হয় না।</p>
+                    </div>
+                </div>
             </div>
         </main>
 
-        <!-- Floating Jump to Top / Bottom Controls -->
-        <div class="fixed bottom-5 right-4 sm:right-6 z-20 flex flex-col gap-2">
-            <button id="btn-jump-top" title="শুরুতে যান" class="w-10 h-10 rounded-full glass border border-borderDark text-zinc-300 hover:text-white hover:border-zinc-600 shadow-lg flex items-center justify-center transition-all opacity-0 pointer-events-none">
-                <i data-lucide="chevron-up" class="w-5 h-5"></i>
-            </button>
-            <button id="btn-jump-bottom" title="শেষে যান" class="w-10 h-10 rounded-full glass border border-borderDark text-zinc-300 hover:text-white hover:border-zinc-600 shadow-lg flex items-center justify-center transition-all opacity-0 pointer-events-none">
-                <i data-lucide="chevron-down" class="w-5 h-5"></i>
-            </button>
-        </div>
-    </section>
+        <!-- ==================== CHAT VIEW ==================== -->
+        <section id="chatView" class="relative hidden min-h-0 flex-1 flex-col">
 
-    <!-- ===================================================================== -->
-    <!-- 4. ANALYTICS / STATS MODAL                                            -->
-    <!-- ===================================================================== -->
-    <div id="stats-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-        <div class="bg-surface border border-borderDark rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-fade-in">
-            <!-- Modal Header -->
-            <div class="px-5 py-4 border-b border-borderDark flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-indigo-500/15 flex items-center justify-center text-indigo-400">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <!-- Search & Filter Bar -->
+            <div id="filterBar" class="shrink-0 border-b border-zinc-900 bg-surface/95 px-3 py-2.5 backdrop-blur-md sm:px-5">
+                <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
+                    <!-- Search Input -->
+                    <div class="relative min-w-[180px] flex-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <input
+                            id="searchInput"
+                            type="text"
+                            placeholder="মেসেজ খুঁজুন..."
+                            class="w-full rounded-xl border border-zinc-800 bg-black py-2 pl-9 pr-8 text-xs text-white placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none sm:text-sm"
+                        >
+                        <button id="btnClearSearch" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
                     </div>
-                    <h3 class="text-base font-semibold text-white">চ্যাট পরিসংখ্যান (Stats)</h3>
-                </div>
-                <button class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors" data-target="stats-modal">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
 
-            <!-- Modal Body -->
-            <div id="stats-content" class="p-5 overflow-y-auto space-y-5">
-                <!-- Populated dynamically via JS -->
-            </div>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- 5. SETTINGS MODAL                                                     -->
-    <!-- ===================================================================== -->
-    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-        <div class="bg-surface border border-borderDark rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-fade-in">
-            <!-- Modal Header -->
-            <div class="px-5 py-4 border-b border-borderDark flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-surfaceLight border border-borderDark flex items-center justify-center text-zinc-300">
-                        <i data-lucide="settings" class="w-4 h-4"></i>
-                    </div>
-                    <h3 class="text-base font-semibold text-white">সেটিংস</h3>
-                </div>
-                <button class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surfaceLight transition-colors" data-target="settings-modal">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="p-5 overflow-y-auto space-y-6">
-                
-                <!-- 1. Participant Switcher -->
-                <div>
-                    <label class="block text-xs font-medium text-zinc-400 mb-2">আপনি কে? (আপনার মেসেজ ডান পাশে থাকবে)</label>
-                    <select id="setting-me-select" class="w-full bg-pitch border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-indigo-500/60">
+                    <!-- Sender Filter -->
+                    <select id="filterSender" class="rounded-xl border border-zinc-800 bg-black px-3 py-2 text-xs text-zinc-200 focus:border-zinc-500 focus:outline-none cursor-pointer">
+                        <option value="">সবাই</option>
                     </select>
+
+                    <!-- Date Filter -->
+                    <input id="filterDate" type="date" class="rounded-xl border border-zinc-800 bg-black px-2.5 py-1.5 text-xs text-zinc-200 focus:border-zinc-500 focus:outline-none">
+
+                    <!-- Media Only Toggle -->
+                    <button id="btnFilterMedia" class="rounded-xl border border-zinc-800 bg-black px-3 py-2 text-xs font-medium text-zinc-300 hover:border-zinc-600 transition" data-active="false">
+                        📷 মিডিয়া
+                    </button>
+
+                    <!-- Starred Only Toggle -->
+                    <button id="btnFilterStarred" class="rounded-xl border border-zinc-800 bg-black px-3 py-2 text-xs font-medium text-zinc-300 hover:border-zinc-600 transition" data-active="false">
+                        ★ বুকমার্ক
+                    </button>
+
+                    <!-- Clear Filters -->
+                    <button id="btnResetFilters" class="hidden rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-300 hover:text-white transition">
+                        মুছুন
+                    </button>
                 </div>
 
-                <!-- 2. Encoding Fix Toggle -->
-                <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-pitch border border-borderDark">
-                    <div>
-                        <p class="text-sm font-medium text-zinc-200">বাংলা ফন্ট অটো-ফিক্স</p>
-                        <p class="text-[11px] text-zinc-500 mt-0.5">Messenger-এর ভাঙা UTF-8 বাংলা ঠিক করবে</p>
+                <!-- Starred Export Bar (shown when starred filter is active) -->
+                <div id="starredExportBar" class="mx-auto mt-2 hidden max-w-5xl items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs">
+                    <span id="starredCountText" class="text-zinc-300">০টি বুকমার্ক করা মেসেজ</span>
+                    <div class="flex items-center gap-2">
+                        <button id="btnCopyStarredQuick" class="rounded-lg bg-zinc-900 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 transition">কপি করুন</button>
+                        <button id="btnDownloadStarredQuick" class="rounded-lg bg-white px-2.5 py-1 font-medium text-black hover:bg-zinc-200 transition">.txt ডাউনলোড</button>
                     </div>
-                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                        <input type="checkbox" id="setting-mojibake-toggle" class="sr-only peer" checked>
-                        <div class="w-10 h-6 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-300 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                    </label>
                 </div>
+            </div>
 
-                <!-- 3. Export Bookmarks -->
+            <!-- Messages Scroll Container -->
+            <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+                <div class="mx-auto flex max-w-4xl flex-col">
+                    <!-- Load Older Button -->
+                    <div id="loadOlderWrap" class="mb-5 hidden text-center">
+                        <button id="btnLoadOlder" class="rounded-full border border-zinc-800 bg-zinc-950 px-5 py-2 text-xs font-medium text-zinc-200 hover:border-zinc-600 hover:bg-zinc-900 transition">
+                            আরো পুরোনো মেসেজ দেখুন
+                        </button>
+                    </div>
+
+                    <!-- Rendered Messages List -->
+                    <div id="messagesList" class="flex flex-col gap-1.5"></div>
+
+                    <!-- Empty Filter Result -->
+                    <div id="emptyFilterState" class="hidden py-20 text-center">
+                        <p class="text-base font-medium text-zinc-300">কোনো মেসেজ পাওয়া যায়নি</p>
+                        <p class="mt-1 text-xs text-zinc-500">অন্য কোনো শব্দ বা ফিল্টার দিয়ে চেষ্টা করুন।</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Floating Jump Buttons -->
+            <div class="pointer-events-none absolute bottom-10 right-4 z-10 flex flex-col gap-2 sm:right-6">
+                <button id="btnJumpTop" class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-zinc-800 bg-zinc-950/90 text-zinc-300 shadow-lg backdrop-blur hover:border-zinc-500 hover:text-white transition" title="একদম উপরে যান">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                    </svg>
+                </button>
+                <button id="btnJumpBottom" class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-zinc-800 bg-zinc-950/90 text-zinc-300 shadow-lg backdrop-blur hover:border-zinc-500 hover:text-white transition" title="একদম নিচে যান">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Slim Status Footer -->
+            <footer class="flex shrink-0 items-center justify-between border-t border-zinc-900 bg-black px-4 py-1.5 text-[11px] text-zinc-500">
+                <span id="footerStatsLeft">মোট ০টি মেসেজ</span>
+                <span id="footerStatsRight">মিডিয়া ফাইল: ০</span>
+            </footer>
+        </section>
+    </div>
+
+    <!-- ==================== LIGHTBOX MODAL ==================== -->
+    <div id="lightboxModal" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-black/95 p-4 backdrop-blur-md">
+        <div class="absolute right-4 top-4 flex items-center gap-2">
+            <a id="lightboxDownload" href="#" download class="rounded-full border border-zinc-800 bg-zinc-950 p-2.5 text-zinc-300 hover:text-white transition" title="ডাউনলোড">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+            </a>
+            <button id="btnCloseLightbox" class="rounded-full border border-zinc-800 bg-zinc-950 p-2.5 text-zinc-300 hover:text-white transition" title="বন্ধ করুন">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <img id="lightboxImg" src="" alt="Preview" class="max-h-[82vh] max-w-[94vw] rounded-2xl object-contain shadow-2xl">
+        <p id="lightboxCaption" class="mt-3 max-w-xl truncate text-center text-xs text-zinc-400"></p>
+    </div>
+
+    <!-- ==================== STATISTICS MODAL ==================== -->
+    <div id="statsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-6">
+        <div class="glass-panel flex max-h-[90vh] w-full max-w-3xl flex-col rounded-3xl shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 px-6 py-4">
                 <div>
-                    <label class="block text-xs font-medium text-zinc-400 mb-2">বুকমার্ক করা স্মৃতি সংরক্ষণ</label>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <button id="btn-export-bookmarks" class="px-3.5 py-2.5 rounded-xl bg-surfaceLight border border-borderDark hover:border-amber-500/40 text-xs sm:text-sm text-zinc-200 flex items-center justify-center gap-2 transition-colors">
-                            <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
-                            <span>ডাউনলোড (.txt)</span>
-                        </button>
-                        <button id="btn-copy-bookmarks" class="px-3.5 py-2.5 rounded-xl bg-surfaceLight border border-borderDark hover:border-indigo-500/40 text-xs sm:text-sm text-zinc-200 flex items-center justify-center gap-2 transition-colors">
-                            <i data-lucide="copy" class="w-4 h-4 text-indigo-400"></i>
-                            <span>কপি করুন</span>
-                        </button>
-                    </div>
+                    <h2 class="text-lg font-bold text-white">চ্যাট পরিসংখ্যান</h2>
+                    <p id="statsSubtitle" class="text-xs text-zinc-400">সম্পূর্ণ কথোপকথনের সারসংক্ষেপ</p>
                 </div>
-
-                <!-- 4. Change Passcode -->
-                <div class="pt-4 border-t border-borderDark">
-                    <label class="block text-xs font-medium text-zinc-400 mb-3">পাসকোড পরিবর্তন করুন</label>
-                    <form id="change-pass-form" class="space-y-2.5">
-                        <input type="password" id="old-pass" placeholder="বর্তমান পাসকোড" required class="w-full bg-pitch border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 outline-none focus:border-indigo-500/60 font-inter">
-                        <input type="password" id="new-pass" placeholder="নতুন পাসকোড" required class="w-full bg-pitch border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 outline-none focus:border-indigo-500/60 font-inter">
-                        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors">
-                            পাসকোড আপডেট করুন
-                        </button>
-                    </form>
-                </div>
-
+                <button id="btnCloseStats" class="rounded-xl border border-zinc-800 bg-zinc-950 p-2 text-zinc-400 hover:text-white transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="statsContent" class="flex-1 space-y-6 overflow-y-auto p-6">
+                <!-- Populated dynamically -->
             </div>
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- APPLICATION JAVASCRIPT                                                -->
-    <!-- ===================================================================== -->
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+        <div class="glass-panel flex max-h-[90vh] w-full max-w-md flex-col rounded-3xl shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 px-6 py-4">
+                <h2 class="text-lg font-bold text-white">সেটিংস</h2>
+                <button id="btnCloseSettings" class="rounded-xl border border-zinc-800 bg-zinc-950 p-2 text-zinc-400 hover:text-white transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex-1 space-y-6 overflow-y-auto p-6">
+                <!-- Active "Me" User -->
+                <div id="settingsMeSection" class="hidden space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">আমি কে? (ডান পাশের বাবল)</label>
+                    <select id="settingsMeSelect" class="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-white focus:outline-none"></select>
+                </div>
+
+                <!-- Load More Files -->
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">ফাইল ম্যানেজমেন্ট</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnSettingsLoadFolder" class="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs font-medium text-zinc-200 hover:border-zinc-600 transition">
+                            ফোল্ডার যোগ করুন
+                        </button>
+                        <button id="btnSettingsLoadJson" class="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs font-medium text-zinc-200 hover:border-zinc-600 transition">
+                            JSON যোগ করুন
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Export Starred Messages -->
+                <div id="settingsExportSection" class="hidden space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">বুকমার্ক এক্সপোর্ট</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnSettingsCopyStarred" class="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs font-medium text-zinc-200 hover:border-zinc-600 transition">
+                            ক্লিপবোর্ডে কপি
+                        </button>
+                        <button id="btnSettingsDownloadStarred" class="rounded-xl bg-white px-3 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition">
+                            .txt ডাউনলোড
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Change Passcode -->
+                <form id="changePasscodeForm" class="space-y-3 border-t border-zinc-800 pt-5">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">পাসকোড পরিবর্তন করুন</label>
+                    <input id="newPasscodeInput" type="password" placeholder="নতুন পাসকোড" class="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-white focus:outline-none" required>
+                    <input id="confirmPasscodeInput" type="password" placeholder="নতুন পাসকোড নিশ্চিত করুন" class="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-white focus:outline-none" required>
+                    <div class="flex gap-2">
+                        <button type="submit" class="flex-1 rounded-xl bg-white py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition">
+                            পাসকোড সেভ করুন
+                        </button>
+                        <button type="button" id="btnResetPasscode" class="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs text-zinc-400 hover:text-white transition" title="ডিফল্ট 1234 এ ফিরিয়ে নিন">
+                            রিসেট
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Clear Loaded Chat -->
+                <div id="settingsClearSection" class="hidden border-t border-zinc-800 pt-5">
+                    <button id="btnClearChat" class="w-full rounded-xl border border-red-900/60 bg-red-950/30 py-2.5 text-xs font-semibold text-red-400 hover:bg-red-950/60 transition">
+                        লোড করা চ্যাট মুছে ফেলুন
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl">
+            <h3 id="confirmTitle" class="text-base font-bold text-white">নিশ্চিত করুন</h3>
+            <p id="confirmMessage" class="mt-2 text-xs text-zinc-400"></p>
+            <div class="mt-5 flex gap-2">
+                <button id="btnConfirmCancel" class="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-medium text-zinc-300 hover:text-white transition">বাতিল</button>
+                <button id="btnConfirmOk" class="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-semibold text-white hover:bg-red-500 transition">নিশ্চিত</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toastContainer" class="pointer-events-none fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2"></div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
     <script>
-        /**
-         * ====================================================================
-         * CONFIGURATION — আপনি চাইলে নিচের ডিফল্ট পাসকোডটি পরিবর্তন করতে পারেন
-         * ====================================================================
-         */
-        const DEFAULT_PASSCODE = "1234";
-        const CHUNK_SIZE = 100; // একসাথে কয়টি মেসেজ রেন্ডার হবে (বড় চ্যাটের পারফরম্যান্সের জন্য)
+        (function () {
+            'use strict';
 
-        const STORAGE_KEYS = {
-            PASSCODE: 'mma_custom_passcode',
-            BOOKMARKS: 'mma_bookmarks_v1'
-        };
+            // ==================== CONSTANTS & STORAGE KEYS ====================
+            const DEFAULT_PASSCODE = "1234";
+            const STORAGE_PASSCODE_KEY = "mma_passcode_v1";
+            const STORAGE_BOOKMARKS_KEY = "mma_bookmarks_v1";
+            const CHUNK_SIZE = 200;
 
-        /**
-         * ====================================================================
-         * APPLICATION STATE
-         * ====================================================================
-         */
-        const state = {
-            rawJsonFiles: [],       // Re-parsing support when toggling encoding fix
-            messages: [],           // Normalized & chronologically sorted messages
-            filteredMessages: [],   // Messages after search & filter
-            participants: [],       // Unique sender names
-            me: '',                 // Selected "আমি"
-            autoFixMojibake: true,  // Fix Messenger broken Bengali automatically
-            bookmarks: new Set(),   // Set of message IDs
-            visibleCount: CHUNK_SIZE,
-            filters: {
-                query: '',
-                bookmarkedOnly: false,
-                sender: 'all',
-                date: ''
-            }
-        };
+            // Supported media extensions
+            const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif']);
+            const AUDIO_EXTS = new Set(['ogg', 'mp3', 'm4a', 'wav', 'aac', 'opus']);
+            const VIDEO_EXTS = new Set(['mp4', 'webm', 'mov', 'mkv', 'ogv']);
 
-        // Load saved bookmarks safely
-        try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKMARKS) || '[]');
-            if (Array.isArray(saved)) state.bookmarks = new Set(saved);
-        } catch (e) {
-            console.warn('Could not load bookmarks:', e);
-        }
-
-        /**
-         * ====================================================================
-         * UTILITY FUNCTIONS (BENGALI FORMATTING, DECODING, ESCAPING)
-         * ====================================================================
-         */
-        const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-        const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-
-        function toBnDigits(num) {
-            return String(num).replace(/\d/g, d => BN_DIGITS[d]);
-        }
-
-        function formatBnDate(ts) {
-            const d = new Date(ts);
-            if (isNaN(d.getTime())) return 'অজানা তারিখ';
-            return `${toBnDigits(d.getDate())} ${BN_MONTHS[d.getMonth()]} ${toBnDigits(d.getFullYear())}`;
-        }
-
-        function formatDateKey(ts) {
-            const d = new Date(ts);
-            if (isNaN(d.getTime())) return '';
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
-        }
-
-        function formatBnTime(ts) {
-            const d = new Date(ts);
-            if (isNaN(d.getTime())) return '';
-            let hours = d.getHours();
-            const mins = String(d.getMinutes()).padStart(2, '0');
-            const ampm = hours >= 12 ? 'PM' : 'AM';
-            hours = hours % 12 || 12;
-            return `${toBnDigits(hours)}:${toBnDigits(mins)} ${ampm}`;
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function escapeRegExp(str) {
-            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        }
-
-        /**
-         * Facebook Messenger Mojibake Decoder
-         * Messenger exports UTF-8 bytes as Latin-1 characters (e.g. \u00e0\u00a6\u0086).
-         * Safely converts them back to proper Bengali/Emoji UTF-8 text.
-         */
-        const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
-        function fixMessengerEncoding(str) {
-            if (!str || typeof str !== 'string' || !state.autoFixMojibake) return str;
-
-            // Only attempt decoding if string has extended Latin-1 chars and NO chars > 255
-            // (Checking <= 0xff ensures we never corrupt already-valid Bengali or Emoji)
-            let hasLatin1Extended = false;
-            for (let i = 0; i < str.length; i++) {
-                const code = str.charCodeAt(i);
-                if (code > 0xff) return str;
-                if (code >= 0xc0) hasLatin1Extended = true;
-            }
-            if (!hasLatin1Extended) return str;
-
-            try {
-                const bytes = new Uint8Array(str.length);
-                for (let i = 0; i < str.length; i++) {
-                    bytes[i] = str.charCodeAt(i);
-                }
-                return utf8Decoder.decode(bytes);
-            } catch (e) {
-                return str; // Fallback to original if not valid UTF-8 sequence
-            }
-        }
-
-        /**
-         * Custom Toast Notification (No alert() used)
-         */
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            const styles = {
-                info: 'bg-surface border-borderDark text-zinc-100',
-                success: 'bg-emerald-950/90 border-emerald-700/60 text-emerald-100',
-                error: 'bg-rose-950/90 border-rose-700/60 text-rose-100',
-                warning: 'bg-amber-950/90 border-amber-700/60 text-amber-100'
+            // ==================== APPLICATION STATE ====================
+            const state = {
+                unlocked: false,
+                threadName: '',
+                participants: [],
+                meUser: '',
+                allMessages: [],        // Normalized, deduplicated, sorted ascending
+                filteredMessages: [],   // After search & filters
+                renderedCount: 0,       // Number of messages currently rendered from the end
+                mediaMap: new Map(),    // basename -> objectURL
+                bookmarks: loadBookmarksFromStorage(),
+                filters: {
+                    query: '',
+                    sender: '',
+                    date: '',           // YYYY-MM-DD
+                    mediaOnly: false,
+                    starredOnly: false,
+                },
+                isDemo: false,
             };
 
-            const icons = {
-                info: 'info',
-                success: 'check-circle-2',
-                error: 'alert-circle',
-                warning: 'alert-triangle'
+            // ==================== DOM ELEMENTS ====================
+            const $ = (id) => document.getElementById(id);
+            const els = {
+                lockScreen: $('lockScreen'),
+                lockCard: $('lockCard'),
+                unlockForm: $('unlockForm'),
+                passcodeInput: $('passcodeInput'),
+                togglePassVisibility: $('togglePassVisibility'),
+                lockError: $('lockError'),
+                defaultPassHint: $('defaultPassHint'),
+
+                appContainer: $('appContainer'),
+                headerTitle: $('headerTitle'),
+                headerSubtitle: $('headerSubtitle'),
+                headerMeWrap: $('headerMeWrap'),
+                headerMeSelect: $('headerMeSelect'),
+                btnToggleFilters: $('btnToggleFilters'),
+                btnHeaderAddFiles: $('btnHeaderAddFiles'),
+                btnStats: $('btnStats'),
+                btnSettings: $('btnSettings'),
+                btnLock: $('btnLock'),
+
+                jsonFileInput: $('jsonFileInput'),
+                folderFileInput: $('folderFileInput'),
+
+                loaderView: $('loaderView'),
+                dropZone: $('dropZone'),
+                btnSelectFolder: $('btnSelectFolder'),
+                btnSelectJson: $('btnSelectJson'),
+                btnLoadDemo: $('btnLoadDemo'),
+
+                chatView: $('chatView'),
+                filterBar: $('filterBar'),
+                searchInput: $('searchInput'),
+                btnClearSearch: $('btnClearSearch'),
+                filterSender: $('filterSender'),
+                filterDate: $('filterDate'),
+                btnFilterMedia: $('btnFilterMedia'),
+                btnFilterStarred: $('btnFilterStarred'),
+                btnResetFilters: $('btnResetFilters'),
+                starredExportBar: $('starredExportBar'),
+                starredCountText: $('starredCountText'),
+                btnCopyStarredQuick: $('btnCopyStarredQuick'),
+                btnDownloadStarredQuick: $('btnDownloadStarredQuick'),
+
+                messagesContainer: $('messagesContainer'),
+                loadOlderWrap: $('loadOlderWrap'),
+                btnLoadOlder: $('btnLoadOlder'),
+                messagesList: $('messagesList'),
+                emptyFilterState: $('emptyFilterState'),
+                btnJumpTop: $('btnJumpTop'),
+                btnJumpBottom: $('btnJumpBottom'),
+                footerStatsLeft: $('footerStatsLeft'),
+                footerStatsRight: $('footerStatsRight'),
+
+                lightboxModal: $('lightboxModal'),
+                lightboxImg: $('lightboxImg'),
+                lightboxCaption: $('lightboxCaption'),
+                lightboxDownload: $('lightboxDownload'),
+                btnCloseLightbox: $('btnCloseLightbox'),
+
+                statsModal: $('statsModal'),
+                statsSubtitle: $('statsSubtitle'),
+                statsContent: $('statsContent'),
+                btnCloseStats: $('btnCloseStats'),
+
+                settingsModal: $('settingsModal'),
+                btnCloseSettings: $('btnCloseSettings'),
+                settingsMeSection: $('settingsMeSection'),
+                settingsMeSelect: $('settingsMeSelect'),
+                btnSettingsLoadFolder: $('btnSettingsLoadFolder'),
+                btnSettingsLoadJson: $('btnSettingsLoadJson'),
+                settingsExportSection: $('settingsExportSection'),
+                btnSettingsCopyStarred: $('btnSettingsCopyStarred'),
+                btnSettingsDownloadStarred: $('btnSettingsDownloadStarred'),
+                changePasscodeForm: $('changePasscodeForm'),
+                newPasscodeInput: $('newPasscodeInput'),
+                confirmPasscodeInput: $('confirmPasscodeInput'),
+                btnResetPasscode: $('btnResetPasscode'),
+                settingsClearSection: $('settingsClearSection'),
+                btnClearChat: $('btnClearChat'),
+
+                confirmModal: $('confirmModal'),
+                confirmTitle: $('confirmTitle'),
+                confirmMessage: $('confirmMessage'),
+                btnConfirmCancel: $('btnConfirmCancel'),
+                btnConfirmOk: $('btnConfirmOk'),
+
+                toastContainer: $('toastContainer'),
             };
 
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm backdrop-blur-md animate-fade-in ${styles[type] || styles.info}`;
-            toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
-            
-            container.appendChild(toast);
-            lucide.createIcons({ nodes: [toast] });
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-6px)';
-                toast.style.transition = 'all 0.25s ease';
-                setTimeout(() => toast.remove(), 260);
-            }, 3200);
-        }
-
-        /**
-         * ====================================================================
-         * 1. LOCK SCREEN LOGIC
-         * ====================================================================
-         */
-        function getActivePasscode() {
-            return localStorage.getItem(STORAGE_KEYS.PASSCODE) || DEFAULT_PASSCODE;
-        }
-
-        const lockScreen = document.getElementById('lock-screen');
-        const uploadScreen = document.getElementById('upload-screen');
-        const chatScreen = document.getElementById('chat-screen');
-        const passcodeInput = document.getElementById('passcode-input');
-        const lockCard = document.getElementById('lock-card');
-        const lockError = document.getElementById('lock-error');
-
-        function lockApp() {
-            passcodeInput.value = '';
-            lockError.classList.add('hidden');
-            lockScreen.classList.remove('hidden', 'opacity-0');
-            setTimeout(() => passcodeInput.focus(), 100);
-        }
-
-        function unlockApp() {
-            lockScreen.classList.add('opacity-0');
-            setTimeout(() => {
-                lockScreen.classList.add('hidden');
-                if (state.messages.length > 0) {
-                    chatScreen.classList.remove('hidden');
-                } else {
-                    uploadScreen.classList.remove('hidden');
-                }
-            }, 250);
-        }
-
-        document.getElementById('unlock-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (passcodeInput.value === getActivePasscode()) {
-                unlockApp();
-            } else {
-                lockError.classList.remove('hidden');
-                lockCard.classList.remove('animate-shake');
-                void lockCard.offsetWidth; // Force reflow
-                lockCard.classList.add('animate-shake');
-                passcodeInput.select();
-            }
-        });
-
-        document.getElementById('toggle-pass-btn').addEventListener('click', () => {
-            const isPass = passcodeInput.type === 'password';
-            passcodeInput.type = isPass ? 'text' : 'password';
-            const icon = document.querySelector('#toggle-pass-btn i');
-            icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
-            lucide.createIcons({ nodes: [icon.parentElement] });
-        });
-
-        document.getElementById('upload-lock-btn').addEventListener('click', lockApp);
-        document.getElementById('btn-lock-chat').addEventListener('click', lockApp);
-
-        /**
-         * ====================================================================
-         * 2. JSON UPLOAD & PARSING
-         * ====================================================================
-         */
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('json-file-input');
-
-        dropZone.addEventListener('click', () => fileInput.click());
-
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('border-indigo-500', 'bg-indigo-950/20');
-        });
-
-        dropZone.addEventListener('dragleave', () => {
-            dropZone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
-        });
-
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
-            if (e.dataTransfer.files.length > 0) {
-                handleFiles(e.dataTransfer.files);
-            }
-        });
-
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                handleFiles(e.target.files);
-                fileInput.value = ''; // Allow re-selecting same file
-            }
-        });
-
-        async function handleFiles(fileList) {
-            const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.json'));
-            if (files.length === 0) {
-                showToast('দয়া করে শুধুমাত্র .json ফাইল সিলেক্ট করুন।', 'error');
-                return;
+            // ==================== UTILITY HELPERS ====================
+            const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+            function toBnDigits(input) {
+                return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
             }
 
-            const parsedObjects = [];
-            for (const file of files) {
+            function formatNumberBn(num) {
                 try {
-                    const text = await file.text();
-                    const json = JSON.parse(text);
-                    parsedObjects.push(json);
-                } catch (err) {
-                    showToast(`"${file.name}" ফাইলটি পড়া যায়নি (সঠিক JSON নয়)।`, 'error');
+                    return toBnDigits(Number(num || 0).toLocaleString('en-IN'));
+                } catch {
+                    return toBnDigits(num || 0);
                 }
             }
 
-            if (parsedObjects.length > 0) {
-                state.rawJsonFiles = parsedObjects;
-                processRawJsonFiles(true);
+            const BN_MONTHS = [
+                'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+                'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+            ];
+            const BN_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+
+            function getLocalDateKey(ts) {
+                const d = new Date(ts);
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
             }
-        }
 
-        function processRawJsonFiles(switchToChat = false) {
-            const allMsgs = [];
-            const participantSet = new Set();
-            const seenKeys = new Set();
+            function formatDateBn(ts) {
+                const d = new Date(ts);
+                return `${toBnDigits(d.getDate())} ${BN_MONTHS[d.getMonth()]} ${toBnDigits(d.getFullYear())}`;
+            }
 
-            for (const data of state.rawJsonFiles) {
-                // Format A: Standard Facebook Messenger Export
-                if (data && Array.isArray(data.messages)) {
+            function formatDateWithDayBn(ts) {
+                const d = new Date(ts);
+                return `${BN_DAYS[d.getDay()]}, ${formatDateBn(ts)}`;
+            }
+
+            function formatTimeBn(ts) {
+                const d = new Date(ts);
+                let h = d.getHours();
+                const m = String(d.getMinutes()).padStart(2, '0');
+                const period = h >= 12 ? 'PM' : 'AM';
+                h = h % 12 || 12;
+                return `${toBnDigits(h)}:${toBnDigits(m)} ${period}`;
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function escapeRegex(str) {
+                return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            }
+
+            function getBasename(uri) {
+                if (!uri) return '';
+                const clean = String(uri).split('?')[0].split('#')[0];
+                const parts = clean.split(/[/\\]/);
+                return decodeURIComponentSafe(parts[parts.length - 1] || '');
+            }
+
+            function decodeURIComponentSafe(str) {
+                try {
+                    return decodeURIComponent(str);
+                } catch {
+                    return str;
+                }
+            }
+
+            function getExtension(filename) {
+                const idx = filename.lastIndexOf('.');
+                return idx === -1 ? '' : filename.slice(idx + 1).toLowerCase();
+            }
+
+            /**
+             * Safe Mojibake Fix Heuristic:
+             * Only applies Latin-1 -> UTF-8 decoding when typical broken UTF-8 byte sequences
+             * (like Ã, à¦, à§, ðŸ, â€) are detected AND no valid Bengali or high Unicode exists.
+             * Prevents corrupting already-clean UTF-8 E2EE Messenger JSON exports.
+             */
+            function fixMojibakeSafe(str) {
+                if (typeof str !== 'string' || !str) return '';
+                // If it already contains valid Bengali characters or characters > 0x00FF (e.g. emojis, CJK, etc.),
+                // it is already properly decoded UTF-8.
+                if (/[\u0980-\u09FF]/.test(str) || /[^\u0000-\u00FF]/.test(str)) {
+                    return str;
+                }
+                // Check for classic Facebook JSON UTF-8-as-Latin-1 mojibake markers
+                const hasMojibakeMarker = /(?:à¦|à§|Ã[\x80-\xBF]|ðŸ|â€|Â[\xA0-\xBF])/.test(str);
+                if (!hasMojibakeMarker) {
+                    return str;
+                }
+                try {
+                    const bytes = new Uint8Array(str.length);
+                    for (let i = 0; i < str.length; i++) {
+                        bytes[i] = str.charCodeAt(i) & 0xFF;
+                    }
+                    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+                    return decoded;
+                } catch {
+                    return str;
+                }
+            }
+
+            function showToast(message, type = 'info') {
+                const toast = document.createElement('div');
+                const borderClass = type === 'error' ? 'border-red-800 text-red-200' :
+                                    type === 'success' ? 'border-emerald-800 text-emerald-200' :
+                                    'border-zinc-700 text-zinc-100';
+                toast.className = `pointer-events-auto animate-fade-in rounded-full border ${borderClass} bg-zinc-950/95 px-4 py-2 text-xs font-medium shadow-xl backdrop-blur`;
+                toast.textContent = message;
+                els.toastContainer.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.25s ease';
+                    setTimeout(() => toast.remove(), 260);
+                }, 2800);
+            }
+
+            let confirmResolver = null;
+            function showConfirm(title, message) {
+                els.confirmTitle.textContent = title;
+                els.confirmMessage.textContent = message;
+                els.confirmModal.classList.remove('hidden');
+                els.confirmModal.classList.add('flex');
+                return new Promise((resolve) => {
+                    confirmResolver = resolve;
+                });
+            }
+
+            function closeConfirm(result) {
+                els.confirmModal.classList.add('hidden');
+                els.confirmModal.classList.remove('flex');
+                if (confirmResolver) {
+                    confirmResolver(result);
+                    confirmResolver = null;
+                }
+            }
+
+            function copyToClipboard(text) {
+                try {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    textarea.style.position = 'fixed';
+                    textarea.style.left = '-9999px';
+                    textarea.style.top = '0';
+                    document.body.appendChild(textarea);
+                    textarea.focus();
+                    textarea.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    return ok;
+                } catch {
+                    return false;
+                }
+            }
+
+            // ==================== PASSCODE / LOCK SCREEN ====================
+            function getSavedPasscode() {
+                try {
+                    return localStorage.getItem(STORAGE_PASSCODE_KEY) || DEFAULT_PASSCODE;
+                } catch {
+                    return DEFAULT_PASSCODE;
+                }
+            }
+
+            function updateDefaultPassHint() {
+                const isDefault = getSavedPasscode() === DEFAULT_PASSCODE;
+                els.defaultPassHint.classList.toggle('hidden', !isDefault);
+            }
+
+            function unlockApp() {
+                state.unlocked = true;
+                els.lockError.classList.add('hidden');
+                els.passcodeInput.value = '';
+                els.lockScreen.classList.add('opacity-0', 'pointer-events-none');
+                els.appContainer.classList.remove('hidden');
+                els.appContainer.classList.add('flex');
+                setTimeout(() => {
+                    els.lockScreen.classList.add('hidden');
+                }, 300);
+            }
+
+            function lockApp() {
+                state.unlocked = false;
+                updateDefaultPassHint();
+                els.lockScreen.classList.remove('hidden', 'pointer-events-none');
+                requestAnimationFrame(() => {
+                    els.lockScreen.classList.remove('opacity-0');
+                });
+                els.appContainer.classList.add('hidden');
+                els.appContainer.classList.remove('flex');
+                els.passcodeInput.focus();
+            }
+
+            els.unlockForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const entered = els.passcodeInput.value;
+                if (entered === getSavedPasscode()) {
+                    unlockApp();
+                } else {
+                    els.lockError.classList.remove('hidden');
+                    els.lockCard.classList.remove('animate-shake');
+                    void els.lockCard.offsetWidth; // trigger reflow
+                    els.lockCard.classList.add('animate-shake');
+                    els.passcodeInput.select();
+                }
+            });
+
+            els.togglePassVisibility.addEventListener('click', () => {
+                const isPwd = els.passcodeInput.type === 'password';
+                els.passcodeInput.type = isPwd ? 'text' : 'password';
+            });
+
+            els.btnLock.addEventListener('click', lockApp);
+            updateDefaultPassHint();
+            setTimeout(() => els.passcodeInput.focus(), 100);
+
+            // ==================== BOOKMARKS STORAGE ====================
+            function loadBookmarksFromStorage() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_BOOKMARKS_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    return new Set(Array.isArray(parsed) ? parsed : []);
+                } catch {
+                    return new Set();
+                }
+            }
+
+            function saveBookmarksToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_BOOKMARKS_KEY, JSON.stringify(Array.from(state.bookmarks)));
+                } catch {
+                    showToast('বুকমার্ক সেভ করতে সমস্যা হয়েছে (স্টোরেজ পূর্ণ হতে পারে)।', 'error');
+                }
+            }
+
+            function getBookmarkKey(msg) {
+                return `${state.threadName}::${msg.id}`;
+            }
+
+            function toggleBookmark(msg) {
+                const key = getBookmarkKey(msg);
+                if (state.bookmarks.has(key)) {
+                    state.bookmarks.delete(key);
+                } else {
+                    state.bookmarks.add(key);
+                }
+                saveBookmarksToStorage();
+                updateStarredExportBar();
+                return state.bookmarks.has(key);
+            }
+
+            function getStarredMessages() {
+                return state.allMessages.filter((m) => state.bookmarks.has(getBookmarkKey(m)));
+            }
+
+            function formatStarredText(list) {
+                const header = `=== ${state.threadName || 'মেসেঞ্জার মেমোরি আর্কাইভ'} — বুকমার্ক করা মেসেজ (${list.length}টি) ===\n\n`;
+                return header + list.map((m) => {
+                    const dt = `${formatDateBn(m.timestamp)}, ${formatTimeBn(m.timestamp)}`;
+                    let body = m.text || '';
+                    if (m.media.length > 0) {
+                        const mediaLabels = m.media.map((med) => `[মিডিয়া: ${getBasename(med.uri) || med.kind}]`).join(' ');
+                        body = body ? `${body}\n${mediaLabels}` : mediaLabels;
+                    }
+                    return `[${dt}] ${m.sender}:\n${body}\n`;
+                }).join('\n');
+            }
+
+            function handleCopyStarred() {
+                const list = getStarredMessages();
+                if (!list.length) {
+                    showToast('কোনো বুকমার্ক করা মেসেজ নেই।', 'error');
+                    return;
+                }
+                const ok = copyToClipboard(formatStarredText(list));
+                showToast(ok ? `${formatNumberBn(list.length)}টি বুকমার্ক ক্লিপবোর্ডে কপি হয়েছে!` : 'কপি করা যায়নি।', ok ? 'success' : 'error');
+            }
+
+            function handleDownloadStarred() {
+                const list = getStarredMessages();
+                if (!list.length) {
+                    showToast('কোনো বুকমার্ক করা মেসেজ নেই।', 'error');
+                    return;
+                }
+                const blob = new Blob([formatStarredText(list)], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const safeName = (state.threadName || 'chat').replace(/[^\w\u0980-\u09FF-]+/g, '_');
+                a.href = url;
+                a.download = `${safeName}_starred.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('বুকমার্ক ফাইল ডাউনলোড শুরু হয়েছে!', 'success');
+            }
+
+            // ==================== DUAL-FORMAT JSON & MEDIA LOADER ====================
+            function detectMediaKind(uri, explicitKind) {
+                if (explicitKind) return explicitKind;
+                const ext = getExtension(getBasename(uri));
+                if (IMAGE_EXTS.has(ext)) return 'image';
+                if (AUDIO_EXTS.has(ext)) return 'audio';
+                if (VIDEO_EXTS.has(ext)) return 'video';
+                return 'file';
+            }
+
+            /**
+             * Parses either Format A (New Messenger E2EE JSON) or Format B (Classic Facebook JSON)
+             */
+            function parseChatJson(data, fileIndex) {
+                if (!data || typeof data !== 'object' || !Array.isArray(data.messages)) {
+                    return null;
+                }
+
+                // Detect Format A vs Format B
+                const isFormatA = typeof data.threadName === 'string' ||
+                    (Array.isArray(data.participants) && data.participants.length > 0 && typeof data.participants[0] === 'string') ||
+                    (data.messages.length > 0 && ('senderName' in data.messages[0] || 'timestamp' in data.messages[0]));
+
+                let threadName = '';
+                const participants = new Set();
+                const messages = [];
+
+                if (isFormatA) {
+                    // Format A: New Messenger E2EE JSON Export
+                    threadName = fixMojibakeSafe(data.threadName || '');
                     if (Array.isArray(data.participants)) {
-                        data.participants.forEach(p => {
-                            if (p && p.name) participantSet.add(fixMessengerEncoding(p.name));
+                        data.participants.forEach((p) => {
+                            const name = fixMojibakeSafe(typeof p === 'string' ? p : (p && p.name) || '');
+                            if (name) participants.add(name);
                         });
                     }
 
-                    for (const m of data.messages) {
-                        const sender = fixMessengerEncoding(m.sender_name || 'অজানা');
-                        const timestamp = Number(m.timestamp_ms) || 0;
-                        const text = m.content ? fixMessengerEncoding(m.content) : '';
-                        
-                        // Detect media placeholders
-                        let mediaLabel = '';
-                        if (m.photos && m.photos.length) mediaLabel = m.photos.length > 1 ? `[${toBnDigits(m.photos.length)}টি ছবি পাঠানো হয়েছে]` : '[ছবি পাঠানো হয়েছে]';
-                        else if (m.videos && m.videos.length) mediaLabel = '[ভিডিও পাঠানো হয়েছে]';
-                        else if (m.audio_files && m.audio_files.length) mediaLabel = '[ভয়েস/অডিও]';
-                        else if (m.sticker) mediaLabel = '[স্টিকার]';
-                        else if (m.gifs && m.gifs.length) mediaLabel = '[GIF]';
-                        else if (m.files && m.files.length) mediaLabel = '[ফাইল পাঠানো হয়েছে]';
-                        else if (m.share && m.share.link && !text) mediaLabel = '[লিঙ্ক শেয়ার করা হয়েছে]';
-                        else if (m.is_unsent) mediaLabel = '[মেসেজ আনসেন্ট করা হয়েছে]';
+                    data.messages.forEach((m, idx) => {
+                        if (!m || typeof m !== 'object') return;
+                        const sender = fixMojibakeSafe(m.senderName || 'অজানা');
+                        if (sender) participants.add(sender);
 
-                        if (!text && !mediaLabel) continue;
+                        const timestamp = Number(m.timestamp || m.timestamp_ms || 0);
+                        const text = fixMojibakeSafe(m.text || '');
+                        const isUnsent = Boolean(m.isUnsent);
+                        const type = m.type || 'text';
+                        const isPlaceholder = type === 'placeholder';
 
-                        const reactions = Array.isArray(m.reactions)
-                            ? m.reactions.map(r => ({
-                                emoji: fixMessengerEncoding(r.reaction || ''),
-                                actor: fixMessengerEncoding(r.actor || '')
-                            })).filter(r => r.emoji)
-                            : [];
+                        const media = [];
+                        if (Array.isArray(m.media)) {
+                            m.media.forEach((item) => {
+                                if (item && item.uri) {
+                                    media.push({
+                                        uri: String(item.uri),
+                                        kind: detectMediaKind(item.uri),
+                                    });
+                                }
+                            });
+                        }
 
-                        const dedupKey = `${timestamp}_${sender}_${text.slice(0, 25)}_${mediaLabel}`;
-                        if (seenKeys.has(dedupKey)) continue;
-                        seenKeys.add(dedupKey);
+                        const reactions = [];
+                        if (Array.isArray(m.reactions)) {
+                            m.reactions.forEach((r) => {
+                                if (r && r.reaction) {
+                                    reactions.push({
+                                        actor: fixMojibakeSafe(r.actor || ''),
+                                        reaction: fixMojibakeSafe(r.reaction),
+                                    });
+                                }
+                            });
+                        }
 
-                        participantSet.add(sender);
-                        allMsgs.push({
-                            id: `${timestamp}_${sender}`,
+                        const mediaSig = media.map((x) => getBasename(x.uri)).join(',');
+                        const id = m.messageId
+                            ? String(m.messageId)
+                            : `${timestamp}|${sender}|${text.slice(0, 80)}|${mediaSig}|${fileIndex}_${idx}`;
+                        const dedupeKey = m.messageId
+                            ? `id:${m.messageId}`
+                            : `sig:${timestamp}|${sender}|${text}|${mediaSig}`;
+
+                        messages.push({
+                            id,
+                            dedupeKey,
                             sender,
                             text,
-                            mediaLabel,
                             timestamp,
-                            dateKey: formatDateKey(timestamp),
-                            reactions
+                            isUnsent,
+                            isPlaceholder,
+                            type,
+                            media,
+                            reactions,
+                        });
+                    });
+                } else {
+                    // Format B: Classic Facebook JSON Export
+                    threadName = fixMojibakeSafe(data.title || '');
+                    if (Array.isArray(data.participants)) {
+                        data.participants.forEach((p) => {
+                            const name = fixMojibakeSafe(p && p.name ? p.name : '');
+                            if (name) participants.add(name);
                         });
                     }
-                }
-                // Format B: Simple Generic JSON Array
-                else if (Array.isArray(data)) {
-                    for (const m of data) {
-                        if (!m || typeof m !== 'object') continue;
-                        const sender = fixMessengerEncoding(m.sender || m.name || m.author || 'অজানা');
-                        const text = fixMessengerEncoding(m.text || m.content || m.message || '');
-                        const rawTs = m.timestamp || m.timestamp_ms || m.date || m.time;
-                        const timestamp = typeof rawTs === 'number' ? (rawTs < 1e12 ? rawTs * 1000 : rawTs) : new Date(rawTs).getTime();
 
-                        if (!text || isNaN(timestamp)) continue;
+                    data.messages.forEach((m, idx) => {
+                        if (!m || typeof m !== 'object') return;
+                        const sender = fixMojibakeSafe(m.sender_name || 'অজানা');
+                        if (sender) participants.add(sender);
 
-                        const dedupKey = `${timestamp}_${sender}_${text.slice(0, 25)}`;
-                        if (seenKeys.has(dedupKey)) continue;
-                        seenKeys.add(dedupKey);
+                        const timestamp = Number(m.timestamp_ms || m.timestamp || 0);
+                        let text = fixMojibakeSafe(m.content || '');
+                        const isUnsent = Boolean(m.is_unsent);
 
-                        participantSet.add(sender);
-                        allMsgs.push({
-                            id: `${timestamp}_${sender}`,
+                        // Include shared link if not already in content
+                        if (m.share && m.share.link && !text.includes(m.share.link)) {
+                            text = text ? `${text}\n${m.share.link}` : m.share.link;
+                        }
+
+                        const media = [];
+                        if (Array.isArray(m.photos)) {
+                            m.photos.forEach((p) => p && p.uri && media.push({ uri: p.uri, kind: 'image' }));
+                        }
+                        if (Array.isArray(m.gifs)) {
+                            m.gifs.forEach((g) => g && g.uri && media.push({ uri: g.uri, kind: 'image' }));
+                        }
+                        if (m.sticker && m.sticker.uri) {
+                            media.push({ uri: m.sticker.uri, kind: 'image' });
+                        }
+                        if (Array.isArray(m.audio_files)) {
+                            m.audio_files.forEach((a) => a && a.uri && media.push({ uri: a.uri, kind: 'audio' }));
+                        }
+                        if (Array.isArray(m.videos)) {
+                            m.videos.forEach((v) => v && v.uri && media.push({ uri: v.uri, kind: 'video' }));
+                        }
+                        if (Array.isArray(m.files)) {
+                            m.files.forEach((f) => f && f.uri && media.push({ uri: f.uri, kind: detectMediaKind(f.uri) }));
+                        }
+
+                        const reactions = [];
+                        if (Array.isArray(m.reactions)) {
+                            m.reactions.forEach((r) => {
+                                if (r && r.reaction) {
+                                    reactions.push({
+                                        actor: fixMojibakeSafe(r.actor || ''),
+                                        reaction: fixMojibakeSafe(r.reaction),
+                                    });
+                                }
+                            });
+                        }
+
+                        const mediaSig = media.map((x) => getBasename(x.uri)).join(',');
+                        const dedupeKey = `sig:${timestamp}|${sender}|${text}|${mediaSig}`;
+                        const id = `${timestamp}_${sender}_${text.slice(0, 40)}_${mediaSig}_${idx}`;
+
+                        messages.push({
+                            id,
+                            dedupeKey,
                             sender,
                             text,
-                            mediaLabel: '',
                             timestamp,
-                            dateKey: formatDateKey(timestamp),
-                            reactions: Array.isArray(m.reactions) ? m.reactions : []
+                            isUnsent,
+                            isPlaceholder: false,
+                            type: media.length ? 'media' : 'text',
+                            media,
+                            reactions,
+                        });
+                    });
+                }
+
+                return {
+                    threadName,
+                    participants: Array.from(participants),
+                    messages,
+                };
+            }
+
+            async function processUploadedFiles(fileList) {
+                const files = Array.from(fileList || []);
+                if (!files.length) return;
+
+                // If currently showing demo, clear demo before loading real files
+                if (state.isDemo) {
+                    clearLoadedChatInternal();
+                }
+
+                const jsonFiles = [];
+                let newMediaCount = 0;
+
+                for (const file of files) {
+                    const name = file.name || '';
+                    const ext = getExtension(name);
+                    if (ext === 'json') {
+                        jsonFiles.push(file);
+                    } else if (IMAGE_EXTS.has(ext) || AUDIO_EXTS.has(ext) || VIDEO_EXTS.has(ext)) {
+                        const base = getBasename(name);
+                        if (base && !state.mediaMap.has(base)) {
+                            state.mediaMap.set(base, URL.createObjectURL(file));
+                            newMediaCount++;
+                        }
+                    }
+                }
+
+                if (jsonFiles.length === 0 && newMediaCount === 0) {
+                    showToast('কোনো বৈধ JSON বা মিডিয়া ফাইল পাওয়া যায়নি।', 'error');
+                    return;
+                }
+
+                let parsedCount = 0;
+                let addedMsgCount = 0;
+                const existingMap = new Map();
+                state.allMessages.forEach((m) => existingMap.set(m.dedupeKey, m));
+                const participantSet = new Set(state.participants);
+                let detectedThreadName = state.threadName;
+
+                for (let i = 0; i < jsonFiles.length; i++) {
+                    try {
+                        const text = await jsonFiles[i].text();
+                        const json = JSON.parse(text);
+                        const parsed = parseChatJson(json, i);
+                        if (!parsed) continue;
+                        parsedCount++;
+
+                        if (!detectedThreadName && parsed.threadName) {
+                            detectedThreadName = parsed.threadName;
+                        }
+                        parsed.participants.forEach((p) => participantSet.add(p));
+                        parsed.messages.forEach((m) => {
+                            if (!existingMap.has(m.dedupeKey)) {
+                                existingMap.set(m.dedupeKey, m);
+                                addedMsgCount++;
+                            }
+                        });
+                    } catch (err) {
+                        console.error('JSON parse error:', jsonFiles[i].name, err);
+                    }
+                }
+
+                if (jsonFiles.length > 0 && parsedCount === 0) {
+                    showToast('JSON ফাইল পড়া যায়নি। ফরম্যাটটি সঠিক কি না দেখুন।', 'error');
+                    return;
+                }
+
+                if (existingMap.size === 0 && newMediaCount > 0) {
+                    showToast(`${formatNumberBn(newMediaCount)}টি মিডিয়া ফাইল লোড হয়েছে। এবার JSON ফাইল সিলেক্ট করুন।`, 'info');
+                    return;
+                }
+
+                state.threadName = detectedThreadName || 'মেসেঞ্জার চ্যাট';
+                state.participants = Array.from(participantSet).sort();
+                state.allMessages = Array.from(existingMap.values()).sort((a, b) => a.timestamp - b.timestamp);
+
+                if (!state.meUser || !state.participants.includes(state.meUser)) {
+                    state.meUser = state.participants[0] || '';
+                }
+
+                state.isDemo = false;
+                onChatLoaded();
+
+                const parts = [];
+                if (addedMsgCount > 0) parts.push(`${formatNumberBn(addedMsgCount)}টি মেসেজ`);
+                if (newMediaCount > 0) parts.push(`${formatNumberBn(newMediaCount)}টি মিডিয়া`);
+                showToast(parts.length ? `সফলভাবে ${parts.join(' ও ')} লোড হয়েছে!` : 'সব ফাইল আগেই লোড করা ছিল।', 'success');
+            }
+
+            // Recursive folder drag-and-drop helper
+            async function extractFilesFromDataTransfer(dataTransfer) {
+                const items = dataTransfer.items;
+                if (!items || !items.length || typeof items[0].webkitGetAsEntry !== 'function') {
+                    return Array.from(dataTransfer.files || []);
+                }
+
+                const collected = [];
+                async function traverseEntry(entry) {
+                    if (entry.isFile) {
+                        await new Promise((resolve) => {
+                            entry.file((file) => {
+                                collected.push(file);
+                                resolve();
+                            }, () => resolve());
+                        });
+                    } else if (entry.isDirectory) {
+                        const reader = entry.createReader();
+                        await new Promise((resolve) => {
+                            const readBatch = () => {
+                                reader.readEntries(async (entries) => {
+                                    if (!entries.length) {
+                                        resolve();
+                                        return;
+                                    }
+                                    for (const sub of entries) {
+                                        await traverseEntry(sub);
+                                    }
+                                    readBatch();
+                                }, () => resolve());
+                            };
+                            readBatch();
                         });
                     }
                 }
+
+                const entries = [];
+                for (let i = 0; i < items.length; i++) {
+                    const entry = items[i].webkitGetAsEntry();
+                    if (entry) entries.push(entry);
+                }
+                for (const entry of entries) {
+                    await traverseEntry(entry);
+                }
+                return collected;
             }
 
-            if (allMsgs.length === 0) {
-                showToast('ফাইলে কোনো বৈধ মেসেজ পাওয়া যায়নি।', 'error');
-                return;
-            }
+            // File picker triggers
+            els.btnSelectJson.addEventListener('click', () => els.jsonFileInput.click());
+            els.btnSelectFolder.addEventListener('click', () => els.folderFileInput.click());
+            els.btnHeaderAddFiles.addEventListener('click', () => els.folderFileInput.click());
+            els.btnSettingsLoadJson.addEventListener('click', () => { closeModal(els.settingsModal); els.jsonFileInput.click(); });
+            els.btnSettingsLoadFolder.addEventListener('click', () => { closeModal(els.settingsModal); els.folderFileInput.click(); });
 
-            // Sort chronologically ascending (oldest first)
-            allMsgs.sort((a, b) => a.timestamp - b.timestamp);
-
-            state.messages = allMsgs;
-            state.participants = Array.from(participantSet);
-
-            // Preserve selected 'me' if still valid, otherwise default to first participant
-            if (!state.participants.includes(state.me)) {
-                state.me = state.participants[0] || '';
-            }
-
-            populateParticipantDropdowns();
-            resetFilters(false);
-            applyFilters();
-
-            if (switchToChat) {
-                uploadScreen.classList.add('hidden');
-                chatScreen.classList.remove('hidden');
-                document.getElementById('back-to-chat-btn').classList.remove('hidden');
-                scrollToBottom(false);
-                showToast(`${toBnDigits(allMsgs.length)}টি মেসেজ সফলভাবে লোড হয়েছে!`, 'success');
-            }
-        }
-
-        /**
-         * Demo Chat Data (Polite, warm Bengali conversation)
-         */
-        document.getElementById('load-demo-btn').addEventListener('click', () => {
-            const now = new Date();
-            const day = (daysAgo, hour, min) => {
-                const d = new Date(now);
-                d.setDate(d.getDate() - daysAgo);
-                d.setHours(hour, min, 0, 0);
-                return d.getTime();
-            };
-
-            const demoData = {
-                participants: [{ name: "আরিফ" }, { name: "তাসনিয়া" }],
-                messages: [
-                    { sender_name: "আরিফ", timestamp_ms: day(12, 20, 15), content: "আসসালামু আলাইকুম। কেমন আছেন?" },
-                    { sender_name: "তাসনিয়া", timestamp_ms: day(12, 20, 18), content: "ওয়ালাইকুম আসসালাম। আলহামদুলিল্লাহ ভালো আছি। আপনি কেমন আছেন?" },
-                    { sender_name: "আরিফ", timestamp_ms: day(12, 20, 20), content: "আমিও ভালো আছি। সেদিন বইমেলার ওই বইটার নাম জানতে চেয়েছিলেন, মনে আছে?" },
-                    { sender_name: "তাসনিয়া", timestamp_ms: day(12, 20, 22), content: "হ্যাঁ! একদম ভুলে গিয়েছিলাম। নামটা একটু বলবেন?", reactions: [{ reaction: "😊", actor: "আরিফ" }] },
-                    { sender_name: "আরিফ", timestamp_ms: day(12, 20, 24), content: "হুমায়ূন আহমেদের 'জোছনা ও জননীর গল্প' নয়, আরেকটা ছিল—'শঙ্খনীল কারাগার'। খুব সুন্দর একটা বই।" },
-                    { sender_name: "তাসনিয়া", timestamp_ms: day(12, 20, 26), content: "ওহ আচ্ছা! অবশ্যই পড়ে দেখব। ধন্যবাদ মনে রাখার জন্য।", reactions: [{ reaction: "❤️", actor: "আরিফ" }] },
-
-                    { sender_name: "তাসনিয়া", timestamp_ms: day(5, 17, 40), content: "বাইরে আজকের বৃষ্টিটা দেখেছেন? সিলেটের এই বিকালগুলো সত্যিই অদ্ভুত সুন্দর।" },
-                    { sender_name: "তাসনিয়া", timestamp_ms: day(5, 17, 41), photos: [{ uri: "demo.jpg" }] },
-                    { sender_name: "আরিফ", timestamp_ms: day(5, 17, 45), content: "সত্যিই! জানালার পাশে বসে এক কাপ আদা-চা আর এমন বৃষ্টি—আর কিছু লাগে না।", reactions: [{ reaction: "🥰", actor: "তাসনিয়া" }] },
-                    { sender_name: "তাসনিয়া", timestamp_ms: day(5, 17, 48), content: "একদম ঠিক বলেছেন। আপনার দেওয়া বইটা শুরু করেছি আজকে। প্রথম কয়েক পাতাই খুব ভালো লেগেছে।" },
-                    { sender_name: "আরিফ", timestamp_ms: day(5, 17, 50), content: "শুনে খুব ভালো লাগল। শেষ হলে জানাবেন কেমন লাগল আপনার কাছে।" },
-
-                    { sender_name: "আরিফ", timestamp_ms: day(1, 22, 10), content: "কিছু মানুষ থাকে, যাদের সাথে কথা বললে সারাদিনের ক্লান্তিটা একটু হলেও কমে যায়। আপনার সাথে কথা বলে তেমনটাই মনে হয়।", reactions: [{ reaction: "❤️", actor: "তাসনিয়া" }] },
-                    { sender_name: "তাসনিয়া", timestamp_ms: day(1, 22, 14), content: "খুব সুন্দর করে কথা বলেন আপনি। এই ভদ্রতাটুকুই আসলে সবচেয়ে বেশি ভালো লাগে। ভালো থাকবেন সবসময়। 😊" },
-                    { sender_name: "আরিফ", timestamp_ms: day(1, 22, 16), content: "আপনিও খুব ভালো থাকবেন। শুভ রাত্রি!" },
-                    { sender_name: "তাসনিয়া", timestamp_ms: day(1, 22, 17), content: "শুভ রাত্রি 🌙" }
-                ]
-            };
-
-            state.rawJsonFiles = [demoData];
-            state.me = "আরিফ";
-            processRawJsonFiles(true);
-        });
-
-        /**
-         * ====================================================================
-         * 3. RENDERING & INTERACTIVE CHAT UI
-         * ====================================================================
-         */
-        function populateParticipantDropdowns() {
-            const filterSender = document.getElementById('filter-sender');
-            const settingMe = document.getElementById('setting-me-select');
-
-            filterSender.innerHTML = '<option value="all">সব প্রেরক</option>';
-            settingMe.innerHTML = '';
-
-            state.participants.forEach(p => {
-                const opt1 = document.createElement('option');
-                opt1.value = p;
-                opt1.textContent = p;
-                filterSender.appendChild(opt1);
-
-                const opt2 = document.createElement('option');
-                opt2.value = p;
-                opt2.textContent = p;
-                if (p === state.me) opt2.selected = true;
-                settingMe.appendChild(opt2);
+            els.jsonFileInput.addEventListener('change', (e) => {
+                processUploadedFiles(e.target.files);
+                e.target.value = '';
+            });
+            els.folderFileInput.addEventListener('change', (e) => {
+                processUploadedFiles(e.target.files);
+                e.target.value = '';
             });
 
-            updateHeaderInfo();
-        }
-
-        function updateHeaderInfo() {
-            const others = state.participants.filter(p => p !== state.me);
-            const displayName = others.length === 1 ? others[0] : (others.length > 1 ? `${others[0]} এবং আরও ${toBnDigits(others.length - 1)} জন` : state.me || 'কথোপকথন');
-            
-            document.getElementById('partner-name').textContent = displayName;
-            document.getElementById('partner-avatar').textContent = displayName.charAt(0).toUpperCase();
-            
-            const total = state.messages.length;
-            const bmCount = state.messages.filter(m => state.bookmarks.has(m.id)).length;
-            document.getElementById('header-subtitle').textContent = bmCount > 0 
-                ? `${toBnDigits(total)}টি মেসেজ • ${toBnDigits(bmCount)}টি বুকমার্ক`
-                : `${toBnDigits(total)}টি মেসেজ`;
-
-            const bmDot = document.getElementById('bookmark-dot');
-            bmDot.classList.toggle('hidden', bmCount === 0);
-        }
-
-        function applyFilters() {
-            const { query, bookmarkedOnly, sender, date } = state.filters;
-            const q = query.trim().toLowerCase();
-
-            state.filteredMessages = state.messages.filter(m => {
-                if (bookmarkedOnly && !state.bookmarks.has(m.id)) return false;
-                if (sender !== 'all' && m.sender !== sender) return false;
-                if (date && m.dateKey !== date) return false;
-                if (q && !m.text.toLowerCase().includes(q) && !m.sender.toLowerCase().includes(q)) return false;
-                return true;
+            // Drag & Drop
+            ['dragenter', 'dragover'].forEach((ev) => {
+                els.dropZone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    els.dropZone.classList.add('drop-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach((ev) => {
+                els.dropZone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    els.dropZone.classList.remove('drop-active');
+                });
+            });
+            els.dropZone.addEventListener('drop', async (e) => {
+                const files = await extractFilesFromDataTransfer(e.dataTransfer);
+                processUploadedFiles(files);
             });
 
-            state.visibleCount = CHUNK_SIZE;
-            updateFilterUI();
-            renderMessages();
-        }
+            // ==================== DEMO CHAT DATA ====================
+            function loadDemoChat() {
+                clearLoadedChatInternal();
+                const now = Date.now();
+                const day = 86400000;
+                const demoData = {
+                    threadName: "ডেমো কথোপকথন",
+                    participants: ["তানভীর", "নাদিয়া"],
+                    messages: [
+                        {
+                            messageId: "demo_1",
+                            senderName: "নাদিয়া",
+                            text: "হেই! কেমন আছো? অনেক দিন পর কথা হচ্ছে 🙂",
+                            timestamp: now - 3 * day - 3600000 * 5,
+                            type: "text",
+                            reactions: [{ actor: "তানভীর", reaction: "❤️" }]
+                        },
+                        {
+                            messageId: "demo_2",
+                            senderName: "তানভীর",
+                            text: "এইতো ভালো! তোমার কী অবস্থা? এই আর্টিকেলের লিংকটা দেখো, বেশ কাজের:\nhttps://developer.mozilla.org",
+                            timestamp: now - 3 * day - 3600000 * 4.9,
+                            type: "text"
+                        },
+                        {
+                            messageId: "demo_3",
+                            senderName: "নাদিয়া",
+                            text: "বাহ দারুণ তো! সময় করে পড়ে দেখব।",
+                            timestamp: now - 3 * day - 3600000 * 4.8,
+                            type: "text",
+                            reactions: [{ actor: "তানভীর", reaction: "👍" }]
+                        },
+                        {
+                            messageId: "demo_4",
+                            senderName: "তানভীর",
+                            text: "",
+                            timestamp: now - 2 * day - 3600000 * 2,
+                            type: "text",
+                            isUnsent: true
+                        },
+                        {
+                            messageId: "demo_5",
+                            senderName: "নাদিয়া",
+                            text: "বিকেলের আকাশের একটা ছবি তুললাম!",
+                            timestamp: now - 2 * day - 3600000 * 1.5,
+                            type: "media",
+                            media: [{ uri: "./media/sample_sky.jpg" }],
+                            reactions: [{ actor: "তানভীর", reaction: "😍" }]
+                        },
+                        {
+                            messageId: "demo_6",
+                            senderName: "তানভীর",
+                            text: "একটা ছোট ভয়েস নোট পাঠালাম, শুনে জানিও।",
+                            timestamp: now - 1 * day - 3600000 * 6,
+                            type: "media",
+                            media: [{ uri: "./media/sample_voice.ogg" }]
+                        },
+                        {
+                            messageId: "demo_7",
+                            senderName: "নাদিয়া",
+                            text: "শুনেছি! এই মেমোরি আর্কাইভ অ্যাপটা কিন্তু দারুণ লাগছে। সম্পূর্ণ অফলাইনেই কাজ করে, আর ডার্ক থিমটাও খুব সুন্দর 🖤✨",
+                            timestamp: now - 1 * day - 3600000 * 5.8,
+                            type: "text",
+                            reactions: [{ actor: "তানভীর", reaction: "🔥" }, { actor: "নাদিয়া", reaction: "😂" }]
+                        },
+                        {
+                            messageId: "demo_8",
+                            senderName: "তানভীর",
+                            text: "হ্যাঁ! উপরের সার্চ বার দিয়ে যেকোনো পুরোনো মেসেজ খুঁজে বের করা যাবে, আবার গুরুত্বপূর্ণ মেসেজে ★ দিয়ে বুকমার্ক করেও রাখা যাবে।",
+                            timestamp: now - 3600000 * 1.2,
+                            type: "text"
+                        }
+                    ]
+                };
 
-        function updateFilterUI() {
-            const { query, bookmarkedOnly, sender, date } = state.filters;
-            const hasFilter = query || bookmarkedOnly || sender !== 'all' || date;
-
-            document.getElementById('search-clear').classList.toggle('hidden', !query);
-            document.getElementById('filter-reset').classList.toggle('hidden', !hasFilter);
-
-            const countEl = document.getElementById('search-count');
-            if (hasFilter) {
-                countEl.textContent = `${toBnDigits(state.filteredMessages.length)}টি`;
-                countEl.classList.remove('hidden');
-            } else {
-                countEl.classList.add('hidden');
+                const parsed = parseChatJson(demoData, 0);
+                state.threadName = parsed.threadName;
+                state.participants = parsed.participants;
+                state.meUser = "তানভীর";
+                state.allMessages = parsed.messages.sort((a, b) => a.timestamp - b.timestamp);
+                state.isDemo = true;
+                onChatLoaded();
+                showToast('ডেমো চ্যাট লোড করা হয়েছে!', 'info');
             }
 
-            // Chips styling
-            const chipAll = document.getElementById('chip-all');
-            const chipBm = document.getElementById('chip-bookmarked');
-            const headerBmBtn = document.getElementById('btn-toggle-bookmarks');
+            els.btnLoadDemo.addEventListener('click', loadDemoChat);
 
-            if (!bookmarkedOnly) {
-                chipAll.className = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium shrink-0 transition-colors';
-                chipBm.className = 'px-3 py-1.5 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 hover:text-amber-300 shrink-0 flex items-center gap-1 transition-colors';
-                headerBmBtn.classList.remove('text-amber-400', 'bg-amber-500/10');
-                headerBmBtn.classList.add('text-zinc-400');
-            } else {
-                chipAll.className = 'px-3 py-1.5 rounded-lg bg-surfaceLight border border-borderDark text-zinc-300 hover:text-white shrink-0 transition-colors';
-                chipBm.className = 'px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-medium shrink-0 flex items-center gap-1 transition-colors';
-                headerBmBtn.classList.add('text-amber-400', 'bg-amber-500/10');
-                headerBmBtn.classList.remove('text-zinc-400');
-            }
-        }
-
-        function resetFilters(reapply = true) {
-            state.filters = { query: '', bookmarkedOnly: false, sender: 'all', date: '' };
-            document.getElementById('search-input').value = '';
-            document.getElementById('filter-sender').value = 'all';
-            document.getElementById('filter-date').value = '';
-            if (reapply) applyFilters();
-        }
-
-        function renderMessages(preserveScroll = false) {
-            const container = document.getElementById('chat-container');
-            const list = document.getElementById('messages-list');
-            const emptyState = document.getElementById('empty-state');
-            const loadMoreWrap = document.getElementById('load-more-wrap');
-
-            const prevScrollHeight = container.scrollHeight;
-            const prevScrollTop = container.scrollTop;
-
-            const total = state.filteredMessages.length;
-            if (total === 0) {
-                list.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                loadMoreWrap.classList.add('hidden');
-                return;
+            // ==================== CLEAR CHAT ====================
+            function clearLoadedChatInternal() {
+                state.mediaMap.forEach((url) => URL.revokeObjectURL(url));
+                state.mediaMap.clear();
+                state.threadName = '';
+                state.participants = [];
+                state.meUser = '';
+                state.allMessages = [];
+                state.filteredMessages = [];
+                state.renderedCount = 0;
+                state.isDemo = false;
+                resetFiltersInternal(false);
             }
 
-            emptyState.classList.add('hidden');
+            function onChatClearedUI() {
+                els.headerTitle.textContent = 'মেসেঞ্জার মেমোরি আর্কাইভ';
+                els.headerSubtitle.textContent = 'লোকাল চ্যাট ভিউয়ার';
+                els.headerMeWrap.classList.add('hidden');
+                els.headerMeWrap.classList.remove('md:flex');
+                els.btnToggleFilters.classList.add('hidden');
+                els.btnHeaderAddFiles.classList.add('hidden');
+                els.btnHeaderAddFiles.classList.remove('sm:inline-flex');
+                els.btnStats.classList.add('hidden');
+                els.settingsMeSection.classList.add('hidden');
+                els.settingsExportSection.classList.add('hidden');
+                els.settingsClearSection.classList.add('hidden');
 
-            const startIdx = Math.max(0, total - state.visibleCount);
-            const slice = state.filteredMessages.slice(startIdx, total);
-
-            if (startIdx > 0) {
-                loadMoreWrap.classList.remove('hidden');
-                document.getElementById('load-more-text').textContent = `আরও পুরনো মেসেজ লোড করুন (${toBnDigits(startIdx)}টি বাকি)`;
-            } else {
-                loadMoreWrap.classList.add('hidden');
+                els.chatView.classList.add('hidden');
+                els.chatView.classList.remove('flex');
+                els.loaderView.classList.remove('hidden');
+                els.loaderView.classList.add('flex');
+                els.messagesList.innerHTML = '';
             }
 
-            const q = state.filters.query.trim();
-            const qRegex = q ? new RegExp(`(${escapeRegExp(q)})`, 'gi') : null;
-            const isGroup = state.participants.length > 2;
+            els.btnClearChat.addEventListener('click', async () => {
+                const ok = await showConfirm('চ্যাট মুছে ফেলবেন?', 'লোড করা সব মেসেজ ও মিডিয়া মেমোরি থেকে সরিয়ে দেওয়া হবে। আপনার মূল ফাইল সুরক্ষিত থাকবে।');
+                if (!ok) return;
+                clearLoadedChatInternal();
+                onChatClearedUI();
+                closeModal(els.settingsModal);
+                showToast('চ্যাট মুছে ফেলা হয়েছে।', 'info');
+            });
 
-            let html = '';
-            let lastDateKey = '';
-            let lastSender = '';
+            // ==================== CHAT LOADED & SELECTORS ====================
+            function populateParticipantSelectors() {
+                const optionsHtml = state.participants
+                    .map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
+                    .join('');
 
-            for (let i = 0; i < slice.length; i++) {
-                const m = slice[i];
-                const isMe = m.sender === state.me;
-                const isBookmarked = state.bookmarks.has(m.id);
-                const showDate = m.dateKey !== lastDateKey;
-                const isSameSender = !showDate && m.sender === lastSender;
+                els.headerMeSelect.innerHTML = optionsHtml;
+                els.settingsMeSelect.innerHTML = optionsHtml;
+                els.headerMeSelect.value = state.meUser;
+                els.settingsMeSelect.value = state.meUser;
 
-                if (showDate) {
-                    html += `
-                        <div class="flex justify-center my-5">
-                            <span class="px-3.5 py-1 rounded-full bg-surface border border-borderDark text-[11px] text-zinc-400 font-medium shadow-sm">
-                                ${formatBnDate(m.timestamp)}
-                            </span>
-                        </div>
-                    `;
-                    lastDateKey = m.dateKey;
+                els.filterSender.innerHTML = `<option value="">সবাই</option>` + optionsHtml;
+                els.filterSender.value = state.filters.sender;
+            }
+
+            function onChatLoaded() {
+                els.headerTitle.textContent = state.threadName;
+                els.headerSubtitle.textContent = `${formatNumberBn(state.participants.length)} জন • ${formatNumberBn(state.allMessages.length)}টি মেসেজ`;
+
+                els.headerMeWrap.classList.remove('hidden');
+                els.headerMeWrap.classList.add('md:flex');
+                els.btnToggleFilters.classList.remove('hidden');
+                els.btnHeaderAddFiles.classList.remove('hidden');
+                els.btnHeaderAddFiles.classList.add('sm:inline-flex');
+                els.btnStats.classList.remove('hidden');
+                els.settingsMeSection.classList.remove('hidden');
+                els.settingsExportSection.classList.remove('hidden');
+                els.settingsClearSection.classList.remove('hidden');
+
+                els.loaderView.classList.add('hidden');
+                els.loaderView.classList.remove('flex');
+                els.chatView.classList.remove('hidden');
+                els.chatView.classList.add('flex');
+
+                populateParticipantSelectors();
+                applyFiltersAndRender(true);
+            }
+
+            function handleMeChange(newMe) {
+                state.meUser = newMe;
+                els.headerMeSelect.value = newMe;
+                els.settingsMeSelect.value = newMe;
+                renderMessages(false);
+            }
+
+            els.headerMeSelect.addEventListener('change', (e) => handleMeChange(e.target.value));
+            els.settingsMeSelect.addEventListener('change', (e) => handleMeChange(e.target.value));
+
+            // ==================== SEARCH & FILTERS ====================
+            function hasActiveFilters() {
+                const f = state.filters;
+                return Boolean(f.query.trim() || f.sender || f.date || f.mediaOnly || f.starredOnly);
+            }
+
+            function updateFilterButtonsUI() {
+                const mediaActive = state.filters.mediaOnly;
+                els.btnFilterMedia.dataset.active = String(mediaActive);
+                els.btnFilterMedia.className = mediaActive
+                    ? 'rounded-xl border border-white bg-white px-3 py-2 text-xs font-semibold text-black transition'
+                    : 'rounded-xl border border-zinc-800 bg-black px-3 py-2 text-xs font-medium text-zinc-300 hover:border-zinc-600 transition';
+
+                const starActive = state.filters.starredOnly;
+                els.btnFilterStarred.dataset.active = String(starActive);
+                els.btnFilterStarred.className = starActive
+                    ? 'rounded-xl border border-amber-400 bg-amber-400 px-3 py-2 text-xs font-semibold text-black transition'
+                    : 'rounded-xl border border-zinc-800 bg-black px-3 py-2 text-xs font-medium text-zinc-300 hover:border-zinc-600 transition';
+
+                els.btnClearSearch.classList.toggle('hidden', !state.filters.query);
+                els.btnResetFilters.classList.toggle('hidden', !hasActiveFilters());
+                updateStarredExportBar();
+            }
+
+            function updateStarredExportBar() {
+                if (state.filters.starredOnly) {
+                    const count = getStarredMessages().length;
+                    els.starredCountText.textContent = `${formatNumberBn(count)}টি বুকমার্ক করা মেসেজ`;
+                    els.starredExportBar.classList.remove('hidden');
+                    els.starredExportBar.classList.add('flex');
+                } else {
+                    els.starredExportBar.classList.add('hidden');
+                    els.starredExportBar.classList.remove('flex');
                 }
-
-                // Format message text safely with line breaks & optional highlight
-                let formattedText = escapeHtml(m.text).replace(/\n/g, '<br>');
-                if (qRegex && formattedText) {
-                    formattedText = formattedText.replace(qRegex, '<mark class="search-hl">$1</mark>');
-                }
-
-                // Media pill if present
-                let mediaHtml = '';
-                if (m.mediaLabel) {
-                    mediaHtml = `<div class="inline-flex items-center gap-1.5 text-xs ${isMe ? 'text-indigo-200/90' : 'text-zinc-400'} italic ${formattedText ? 'mb-1.5' : ''}">
-                        <i data-lucide="image" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-                        <span>${escapeHtml(m.mediaLabel)}</span>
-                    </div>`;
-                }
-
-                // Reactions aggregation
-                let reactionsHtml = '';
-                if (m.reactions && m.reactions.length > 0) {
-                    const counts = {};
-                    m.reactions.forEach(r => counts[r.emoji] = (counts[r.emoji] || 0) + 1);
-                    const pills = Object.entries(counts)
-                        .map(([emoji, cnt]) => `${emoji}${cnt > 1 ? `<span class="text-[10px] ml-0.5 text-zinc-300">${toBnDigits(cnt)}</span>` : ''}`)
-                        .join(' ');
-                    reactionsHtml = `
-                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surfaceLight border border-borderDark text-xs shadow-md -mt-2.5 z-10 ${isMe ? 'mr-2 self-end' : 'ml-2 self-start'}">
-                            ${pills}
-                        </div>
-                    `;
-                }
-
-                // Bubble styling
-                const bubbleBase = isMe
-                    ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-2xl rounded-br-sm'
-                    : 'bg-surfaceLight border border-borderDark text-zinc-100 rounded-2xl rounded-bl-sm';
-                
-                const bookmarkRing = isBookmarked ? 'ring-1 ring-amber-400/60' : '';
-                const spacingTop = isSameSender ? 'mt-0.5' : 'mt-3';
-
-                html += `
-                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} ${spacingTop} group">
-                        ${(!isMe && isGroup && !isSameSender) ? `<span class="text-[11px] text-zinc-500 ml-2 mb-0.5">${escapeHtml(m.sender)}</span>` : ''}
-                        
-                        <div class="flex items-center gap-1.5 max-w-[85%] sm:max-w-[72%] ${isMe ? 'flex-row' : 'flex-row-reverse'}">
-                            <!-- Bookmark Action Button -->
-                            <button 
-                                onclick="toggleBookmark('${escapeHtml(m.id)}', this)" 
-                                title="${isBookmarked ? 'বুকমার্ক সরান' : 'স্মৃতি হিসেবে বুকমার্ক করুন'}"
-                                class="p-1.5 rounded-full transition-all shrink-0 ${isBookmarked ? 'text-amber-400 opacity-100' : 'text-zinc-600 hover:text-amber-300 opacity-0 group-hover:opacity-100 focus:opacity-100'}"
-                            >
-                                <i data-lucide="star" class="w-3.5 h-3.5 ${isBookmarked ? 'fill-amber-400' : ''}"></i>
-                            </button>
-
-                            <!-- Message Bubble -->
-                            <div class="flex flex-col">
-                                <div class="px-3.5 py-2.5 text-sm sm:text-[15px] leading-relaxed break-words shadow-sm ${bubbleBase} ${bookmarkRing}">
-                                    ${mediaHtml}
-                                    ${formattedText ? `<div>${formattedText}</div>` : ''}
-                                    <div class="text-[10px] mt-1 text-right ${isMe ? 'text-indigo-200/75' : 'text-zinc-500'} select-none">
-                                        ${formatBnTime(m.timestamp)}
-                                    </div>
-                                </div>
-                                ${reactionsHtml}
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                lastSender = m.sender;
             }
 
-            list.innerHTML = html;
-            lucide.createIcons({ nodes: [list] });
-
-            if (preserveScroll) {
-                const newScrollHeight = container.scrollHeight;
-                container.scrollTop = prevScrollTop + (newScrollHeight - prevScrollHeight);
+            function resetFiltersInternal(rerender = true) {
+                state.filters = { query: '', sender: '', date: '', mediaOnly: false, starredOnly: false };
+                els.searchInput.value = '';
+                els.filterSender.value = '';
+                els.filterDate.value = '';
+                updateFilterButtonsUI();
+                if (rerender && state.allMessages.length) {
+                    applyFiltersAndRender(true);
+                }
             }
-        }
 
-        // Toggle Bookmark globally accessible for inline handler
-        window.toggleBookmark = function(msgId, btnEl) {
-            if (state.bookmarks.has(msgId)) {
-                state.bookmarks.delete(msgId);
-                btnEl.classList.remove('text-amber-400', 'opacity-100');
-                btnEl.classList.add('text-zinc-600', 'opacity-0');
-                btnEl.innerHTML = '<i data-lucide="star" class="w-3.5 h-3.5"></i>';
-                btnEl.closest('.group').querySelector('.break-words')?.classList.remove('ring-1', 'ring-amber-400/60');
-                if (state.filters.bookmarkedOnly) applyFilters();
-            } else {
-                state.bookmarks.add(msgId);
-                btnEl.classList.add('text-amber-400', 'opacity-100');
-                btnEl.classList.remove('text-zinc-600', 'opacity-0');
-                btnEl.innerHTML = '<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>';
-                btnEl.closest('.group').querySelector('.break-words')?.classList.add('ring-1', 'ring-amber-400/60');
-                showToast('স্মৃতি হিসেবে বুকমার্ক করা হয়েছে ⭐', 'success');
+            function applyFiltersAndRender(scrollToBottom = true) {
+                const q = state.filters.query.trim().toLowerCase();
+                const sender = state.filters.sender;
+                const date = state.filters.date;
+                const mediaOnly = state.filters.mediaOnly;
+                const starredOnly = state.filters.starredOnly;
+
+                state.filteredMessages = state.allMessages.filter((m) => {
+                    if (sender && m.sender !== sender) return false;
+                    if (mediaOnly && m.media.length === 0) return false;
+                    if (starredOnly && !state.bookmarks.has(getBookmarkKey(m))) return false;
+                    if (date && getLocalDateKey(m.timestamp) !== date) return false;
+                    if (q) {
+                        const inText = m.text && m.text.toLowerCase().includes(q);
+                        const inSender = m.sender && m.sender.toLowerCase().includes(q);
+                        if (!inText && !inSender) return false;
+                    }
+                    return true;
+                });
+
+                state.renderedCount = Math.min(CHUNK_SIZE, state.filteredMessages.length);
+                updateFilterButtonsUI();
+                renderMessages(scrollToBottom);
             }
-            lucide.createIcons({ nodes: [btnEl] });
-            localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(Array.from(state.bookmarks)));
-            updateHeaderInfo();
-        };
 
-        // Load More Older Messages
-        document.getElementById('btn-load-more').addEventListener('click', () => {
-            state.visibleCount += CHUNK_SIZE;
-            renderMessages(true);
-        });
-
-        // Scroll Controls
-        const chatContainer = document.getElementById('chat-container');
-        const btnJumpTop = document.getElementById('btn-jump-top');
-        const btnJumpBottom = document.getElementById('btn-jump-bottom');
-
-        function scrollToBottom(smooth = true) {
-            chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
-        }
-
-        chatContainer.addEventListener('scroll', () => {
-            const { scrollTop, scrollHeight, clientHeight } = chatContainer;
-            const showTop = scrollTop > 400;
-            const showBottom = (scrollHeight - scrollTop - clientHeight) > 400;
-
-            btnJumpTop.classList.toggle('opacity-0', !showTop);
-            btnJumpTop.classList.toggle('pointer-events-none', !showTop);
-            btnJumpBottom.classList.toggle('opacity-0', !showBottom);
-            btnJumpBottom.classList.toggle('pointer-events-none', !showBottom);
-        });
-
-        btnJumpTop.addEventListener('click', () => chatContainer.scrollTo({ top: 0, behavior: 'smooth' }));
-        btnJumpBottom.addEventListener('click', () => scrollToBottom(true));
-
-        /**
-         * ====================================================================
-         * 4. SEARCH & FILTER EVENTS
-         * ====================================================================
-         */
-        const searchBar = document.getElementById('search-bar');
-        const searchInput = document.getElementById('search-input');
-
-        document.getElementById('btn-toggle-search').addEventListener('click', () => {
-            const isHidden = searchBar.classList.toggle('hidden');
-            if (!isHidden) searchInput.focus();
-        });
-
-        let searchTimeout;
-        searchInput.addEventListener('input', (e) => {
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => {
+            let searchTimer = null;
+            els.searchInput.addEventListener('input', (e) => {
                 state.filters.query = e.target.value;
-                applyFilters();
-            }, 220);
-        });
+                els.btnClearSearch.classList.toggle('hidden', !state.filters.query);
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => applyFiltersAndRender(true), 180);
+            });
 
-        document.getElementById('search-clear').addEventListener('click', () => {
-            searchInput.value = '';
-            state.filters.query = '';
-            applyFilters();
-            searchInput.focus();
-        });
+            els.btnClearSearch.addEventListener('click', () => {
+                state.filters.query = '';
+                els.searchInput.value = '';
+                applyFiltersAndRender(true);
+                els.searchInput.focus();
+            });
 
-        document.getElementById('chip-all').addEventListener('click', () => {
-            state.filters.bookmarkedOnly = false;
-            applyFilters();
-        });
+            els.filterSender.addEventListener('change', (e) => {
+                state.filters.sender = e.target.value;
+                applyFiltersAndRender(true);
+            });
 
-        function toggleBookmarkFilter() {
-            state.filters.bookmarkedOnly = !state.filters.bookmarkedOnly;
-            applyFilters();
-        }
-        document.getElementById('chip-bookmarked').addEventListener('click', toggleBookmarkFilter);
-        document.getElementById('btn-toggle-bookmarks').addEventListener('click', toggleBookmarkFilter);
+            els.filterDate.addEventListener('change', (e) => {
+                state.filters.date = e.target.value;
+                applyFiltersAndRender(true);
+            });
 
-        document.getElementById('filter-sender').addEventListener('change', (e) => {
-            state.filters.sender = e.target.value;
-            applyFilters();
-        });
+            els.btnFilterMedia.addEventListener('click', () => {
+                state.filters.mediaOnly = !state.filters.mediaOnly;
+                applyFiltersAndRender(true);
+            });
 
-        document.getElementById('filter-date').addEventListener('change', (e) => {
-            state.filters.date = e.target.value;
-            applyFilters();
-        });
+            els.btnFilterStarred.addEventListener('click', () => {
+                state.filters.starredOnly = !state.filters.starredOnly;
+                applyFiltersAndRender(true);
+            });
 
-        document.getElementById('filter-reset').addEventListener('click', () => resetFilters(true));
+            els.btnResetFilters.addEventListener('click', () => resetFiltersInternal(true));
 
-        // Navigation between Upload & Chat
-        document.getElementById('btn-upload-new').addEventListener('click', () => {
-            chatScreen.classList.add('hidden');
-            uploadScreen.classList.remove('hidden');
-        });
-        document.getElementById('back-to-chat-btn').addEventListener('click', () => {
-            uploadScreen.classList.add('hidden');
-            chatScreen.classList.remove('hidden');
-        });
+            els.btnToggleFilters.addEventListener('click', () => {
+                els.filterBar.classList.toggle('hidden');
+            });
 
-        /**
-         * ====================================================================
-         * 5. ANALYTICS / STATS MODAL
-         * ====================================================================
-         */
-        function renderStats() {
-            const msgs = state.messages;
-            if (!msgs.length) return;
+            els.btnCopyStarredQuick.addEventListener('click', handleCopyStarred);
+            els.btnDownloadStarredQuick.addEventListener('click', handleDownloadStarred);
+            els.btnSettingsCopyStarred.addEventListener('click', handleCopyStarred);
+            els.btnSettingsDownloadStarred.addEventListener('click', handleDownloadStarred);
 
-            const total = msgs.length;
-            const firstDate = formatBnDate(msgs[0].timestamp);
-            const lastDate = formatBnDate(msgs[total - 1].timestamp);
+            // ==================== MESSAGE RENDERING ====================
+            function formatMessageTextHtml(text, query, isMe) {
+                if (!text) return '';
+                const urlRegex = /(https?:\/\/[^\s<]+)/gi;
+                const parts = text.split(urlRegex);
+                const linkClass = isMe
+                    ? 'underline decoration-black/40 underline-offset-2 hover:decoration-black font-medium'
+                    : 'underline decoration-zinc-500 underline-offset-2 hover:text-white';
 
-            const uniqueDays = new Map();
-            const senderCounts = {};
-            const senderChars = {};
-            const senderWords = {};
-            const hourly = new Array(24).fill(0);
-            const emojiCounts = {};
-            const emojiRegex = /\p{Extended_Pictographic}/gu;
+                return parts.map((part) => {
+                    if (/^https?:\/\/[^\s<]+$/i.test(part)) {
+                        const safeUrl = escapeHtml(part);
+                        return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="${linkClass}">${safeUrl}</a>`;
+                    }
+                    let escaped = escapeHtml(part);
+                    if (query) {
+                        const qRegex = new RegExp(`(${escapeRegex(escapeHtml(query))})`, 'gi');
+                        escaped = escaped.replace(qRegex, '<mark class="search-hl">$1</mark>');
+                    }
+                    return escaped;
+                }).join('');
+            }
 
-            for (const m of msgs) {
-                uniqueDays.set(m.dateKey, (uniqueDays.get(m.dateKey) || 0) + 1);
-                senderCounts[m.sender] = (senderCounts[m.sender] || 0) + 1;
-                senderChars[m.sender] = (senderChars[m.sender] || 0) + m.text.length;
-                senderWords[m.sender] = (senderWords[m.sender] || 0) + (m.text.trim() ? m.text.trim().split(/\s+/).length : 0);
+            function buildMediaElement(mediaItem, msg, isMe) {
+                const base = getBasename(mediaItem.uri);
+                const objUrl = state.mediaMap.get(base);
+                const kind = mediaItem.kind || detectMediaKind(mediaItem.uri);
 
-                const hr = new Date(m.timestamp).getHours();
-                if (!isNaN(hr)) hourly[hr]++;
+                if (objUrl) {
+                    if (kind === 'image') {
+                        const img = document.createElement('img');
+                        img.src = objUrl;
+                        img.alt = base || 'ছবি';
+                        img.loading = 'lazy';
+                        img.className = 'mt-1.5 max-h-72 w-auto max-w-full cursor-zoom-in rounded-xl border border-black/10 object-cover transition hover:opacity-95';
+                        img.addEventListener('click', () => {
+                            openLightbox(objUrl, `${msg.sender} • ${formatDateBn(msg.timestamp)}, ${formatTimeBn(msg.timestamp)}`, base);
+                        });
+                        return img;
+                    }
+                    if (kind === 'audio') {
+                        const wrap = document.createElement('div');
+                        wrap.className = 'mt-1.5';
+                        const audio = document.createElement('audio');
+                        audio.controls = true;
+                        audio.preload = 'metadata';
+                        audio.src = objUrl;
+                        wrap.appendChild(audio);
+                        return wrap;
+                    }
+                    if (kind === 'video') {
+                        const video = document.createElement('video');
+                        video.controls = true;
+                        video.preload = 'metadata';
+                        video.src = objUrl;
+                        video.className = 'mt-1.5 max-h-72 w-full rounded-xl bg-black';
+                        return video;
+                    }
+                }
 
-                const foundEmojis = m.text.match(emojiRegex);
-                if (foundEmojis) {
-                    foundEmojis.forEach(em => emojiCounts[em] = (emojiCounts[em] || 0) + 1);
+                // Missing media placeholder chip
+                const chip = document.createElement('div');
+                chip.className = isMe
+                    ? 'mt-1.5 inline-flex items-center gap-1.5 rounded-xl border border-black/15 bg-black/5 px-3 py-1.5 text-xs text-zinc-700'
+                    : 'mt-1.5 inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-black/60 px-3 py-1.5 text-xs text-zinc-400';
+
+                let label = '📎 ফাইল লোড হয়নি — পুরো ফোল্ডার সিলেক্ট করুন';
+                if (kind === 'image') label = '📷 ছবি লোড হয়নি — পুরো ফোল্ডার সিলেক্ট করুন';
+                else if (kind === 'audio') label = '🎤 ভয়েস মেসেজ লোড হয়নি';
+                else if (kind === 'video') label = '🎬 ভিডিও লোড হয়নি — পুরো ফোল্ডার সিলেক্ট করুন';
+
+                chip.textContent = label;
+                if (base) chip.title = base;
+                return chip;
+            }
+
+            function renderMessages(scrollToBottom = false) {
+                const total = state.filteredMessages.length;
+                const startIdx = Math.max(0, total - state.renderedCount);
+                const slice = state.filteredMessages.slice(startIdx, total);
+                const query = state.filters.query.trim();
+
+                els.messagesList.innerHTML = '';
+
+                // Empty state
+                els.emptyFilterState.classList.toggle('hidden', total > 0);
+
+                // Load older button
+                const remaining = startIdx;
+                if (remaining > 0) {
+                    els.loadOlderWrap.classList.remove('hidden');
+                    els.btnLoadOlder.textContent = `আরো পুরোনো মেসেজ দেখুন (${formatNumberBn(remaining)}টি বাকি)`;
+                } else {
+                    els.loadOlderWrap.classList.add('hidden');
+                }
+
+                const frag = document.createDocumentFragment();
+                let lastDateKey = '';
+                let lastSender = '';
+
+                slice.forEach((msg) => {
+                    const dateKey = getLocalDateKey(msg.timestamp);
+                    if (dateKey !== lastDateKey) {
+                        const divider = document.createElement('div');
+                        divider.className = 'my-4 flex justify-center';
+                        divider.innerHTML = `<span class="rounded-full border border-zinc-800/80 bg-zinc-950 px-3.5 py-1 text-[11px] font-medium text-zinc-400">${formatDateWithDayBn(msg.timestamp)}</span>`;
+                        frag.appendChild(divider);
+                        lastDateKey = dateKey;
+                        lastSender = '';
+                    }
+
+                    const isMe = msg.sender === state.meUser;
+                    const showSenderName = !isMe && msg.sender !== lastSender && state.participants.length > 1;
+                    lastSender = msg.sender;
+
+                    const row = document.createElement('div');
+                    row.className = `group flex w-full flex-col ${isMe ? 'items-end' : 'items-start'}`;
+
+                    if (showSenderName) {
+                        const nameEl = document.createElement('span');
+                        nameEl.className = 'mb-0.5 ml-3 text-[11px] font-medium text-zinc-500';
+                        nameEl.textContent = msg.sender;
+                        row.appendChild(nameEl);
+                    }
+
+                    const bubbleLine = document.createElement('div');
+                    bubbleLine.className = `flex max-w-[88%] items-center gap-1.5 sm:max-w-[75%] ${isMe ? 'flex-row-reverse' : 'flex-row'}`;
+
+                    // Bubble
+                    const bubble = document.createElement('div');
+                    if (msg.isUnsent || msg.isPlaceholder) {
+                        bubble.className = 'rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/60 px-3.5 py-2 text-xs italic text-zinc-500';
+                        bubble.textContent = msg.isUnsent ? 'এই মেসেজটি আনসেন্ট করা হয়েছে' : (msg.text || 'প্লেসহোল্ডার মেসেজ');
+                    } else {
+                        bubble.className = isMe
+                            ? 'bubble-me rounded-2xl rounded-br-md bg-white px-3.5 py-2 text-sm text-black shadow-sm'
+                            : 'rounded-2xl rounded-bl-md border border-zinc-800/90 bg-zinc-900/90 px-3.5 py-2 text-sm text-zinc-100';
+
+                        if (msg.text) {
+                            const textEl = document.createElement('div');
+                            textEl.className = 'msg-text leading-relaxed';
+                            textEl.innerHTML = formatMessageTextHtml(msg.text, query, isMe);
+                            bubble.appendChild(textEl);
+                        }
+
+                        if (msg.media.length > 0) {
+                            msg.media.forEach((mItem) => {
+                                bubble.appendChild(buildMediaElement(mItem, msg, isMe));
+                            });
+                        }
+                    }
+
+                    // Star / Bookmark button
+                    const isStarred = state.bookmarks.has(getBookmarkKey(msg));
+                    const starBtn = document.createElement('button');
+                    starBtn.type = 'button';
+                    starBtn.title = isStarred ? 'বুকমার্ক সরান' : 'বুকমার্ক করুন';
+                    starBtn.className = `shrink-0 rounded-full p-1 text-sm transition ${isStarred ? 'text-amber-400 opacity-100' : 'text-zinc-600 opacity-0 hover:text-amber-300 group-hover:opacity-100 focus:opacity-100'}`;
+                    starBtn.textContent = isStarred ? '★' : '☆';
+                    starBtn.addEventListener('click', () => {
+                        const nowStarred = toggleBookmark(msg);
+                        starBtn.textContent = nowStarred ? '★' : '☆';
+                        starBtn.title = nowStarred ? 'বুকমার্ক সরান' : 'বুকমার্ক করুন';
+                        starBtn.className = `shrink-0 rounded-full p-1 text-sm transition ${nowStarred ? 'text-amber-400 opacity-100' : 'text-zinc-600 opacity-0 hover:text-amber-300 group-hover:opacity-100 focus:opacity-100'}`;
+                        if (state.filters.starredOnly && !nowStarred) {
+                            applyFiltersAndRender(false);
+                        }
+                    });
+
+                    bubbleLine.appendChild(bubble);
+                    bubbleLine.appendChild(starBtn);
+                    row.appendChild(bubbleLine);
+
+                    // Reactions pills
+                    if (msg.reactions && msg.reactions.length > 0) {
+                        const reactWrap = document.createElement('div');
+                        reactWrap.className = `mt-1 flex flex-wrap gap-1 ${isMe ? 'mr-1 justify-end' : 'ml-1 justify-start'}`;
+
+                        // Group reactions by emoji
+                        const grouped = new Map();
+                        msg.reactions.forEach((r) => {
+                            if (!grouped.has(r.reaction)) grouped.set(r.reaction, []);
+                            if (r.actor) grouped.get(r.reaction).push(r.actor);
+                        });
+
+                        grouped.forEach((actors, emoji) => {
+                            const pill = document.createElement('span');
+                            pill.className = 'inline-flex items-center gap-1 rounded-full border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-200';
+                            pill.title = actors.join(', ');
+                            pill.textContent = actors.length > 1 ? `${emoji} ${toBnDigits(actors.length)}` : emoji;
+                            reactWrap.appendChild(pill);
+                        });
+                        row.appendChild(reactWrap);
+                    }
+
+                    // Timestamp
+                    const timeEl = document.createElement('span');
+                    timeEl.className = `mt-0.5 text-[10px] text-zinc-600 ${isMe ? 'mr-1' : 'ml-1'}`;
+                    timeEl.textContent = formatTimeBn(msg.timestamp);
+                    row.appendChild(timeEl);
+
+                    frag.appendChild(row);
+                });
+
+                els.messagesList.appendChild(frag);
+
+                // Update footer status
+                const filterInfo = hasActiveFilters()
+                    ? ` (ফিল্টার: ${formatNumberBn(total)}টি)`
+                    : '';
+                els.footerStatsLeft.textContent = `মোট ${formatNumberBn(state.allMessages.length)}টি মেসেজ${filterInfo} • প্রদর্শিত ${formatNumberBn(slice.length)}টি`;
+                els.footerStatsRight.textContent = `মিডিয়া ফাইল: ${formatNumberBn(state.mediaMap.size)}`;
+
+                if (scrollToBottom) {
+                    requestAnimationFrame(() => {
+                        els.messagesContainer.scrollTop = els.messagesContainer.scrollHeight;
+                    });
                 }
             }
 
-            // Most active day
-            let topDayKey = '', topDayCount = 0;
-            for (const [k, v] of uniqueDays.entries()) {
-                if (v > topDayCount) { topDayCount = v; topDayKey = k; }
+            // Load older chunk preserving scroll position
+            els.btnLoadOlder.addEventListener('click', () => {
+                const prevHeight = els.messagesContainer.scrollHeight;
+                const prevTop = els.messagesContainer.scrollTop;
+                state.renderedCount = Math.min(state.filteredMessages.length, state.renderedCount + CHUNK_SIZE);
+                renderMessages(false);
+                requestAnimationFrame(() => {
+                    const newHeight = els.messagesContainer.scrollHeight;
+                    els.messagesContainer.scrollTop = newHeight - prevHeight + prevTop;
+                });
+            });
+
+            // Jump to top / bottom
+            els.btnJumpTop.addEventListener('click', () => {
+                els.messagesContainer.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            els.btnJumpBottom.addEventListener('click', () => {
+                els.messagesContainer.scrollTo({ top: els.messagesContainer.scrollHeight, behavior: 'smooth' });
+            });
+
+            // ==================== LIGHTBOX ====================
+            function openLightbox(src, caption, filename) {
+                els.lightboxImg.src = src;
+                els.lightboxCaption.textContent = caption || '';
+                els.lightboxDownload.href = src;
+                els.lightboxDownload.download = filename || 'image';
+                els.lightboxModal.classList.remove('hidden');
+                els.lightboxModal.classList.add('flex');
             }
-            const topDayFormatted = topDayKey ? formatBnDate(new Date(topDayKey + 'T00:00:00').getTime()) : '-';
 
-            // Top emojis
-            const topEmojis = Object.entries(emojiCounts)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 8);
+            function closeLightbox() {
+                els.lightboxModal.classList.add('hidden');
+                els.lightboxModal.classList.remove('flex');
+                els.lightboxImg.src = '';
+            }
 
-            // Max hourly for chart scaling
-            const maxHour = Math.max(...hourly, 1);
+            els.btnCloseLightbox.addEventListener('click', closeLightbox);
+            els.lightboxModal.addEventListener('click', (e) => {
+                if (e.target === els.lightboxModal) closeLightbox();
+            });
 
-            // Sender split HTML
-            const sortedSenders = Object.entries(senderCounts).sort((a, b) => b[1] - a[1]);
-            const splitHtml = sortedSenders.map(([name, count], idx) => {
-                const pct = ((count / total) * 100).toFixed(1);
-                const avgWords = (senderWords[name] / count).toFixed(1);
-                const barColor = name === state.me ? 'from-indigo-500 to-violet-500' : (idx === 1 ? 'from-emerald-500 to-teal-500' : 'from-zinc-500 to-zinc-400');
-                return `
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between text-xs sm:text-sm">
-                            <span class="font-medium text-zinc-200 truncate">${escapeHtml(name)} ${name === state.me ? '<span class="text-[10px] text-indigo-400">(আমি)</span>' : ''}</span>
-                            <span class="text-zinc-400 shrink-0">${toBnDigits(count)}টি (${toBnDigits(pct)}%)</span>
+            // ==================== STATISTICS ====================
+            function computeAndRenderStats() {
+                const msgs = state.allMessages;
+                if (!msgs.length) {
+                    els.statsContent.innerHTML = `<p class="text-center text-sm text-zinc-400">কোনো মেসেজ নেই।</p>`;
+                    return;
+                }
+
+                const total = msgs.length;
+                const firstTs = msgs[0].timestamp;
+                const lastTs = msgs[msgs.length - 1].timestamp;
+
+                const dayCounts = new Map();
+                const senderCounts = new Map();
+                const hourCounts = new Array(24).fill(0);
+                const emojiCounts = new Map();
+                const reactionCounts = new Map();
+
+                let imageCount = 0;
+                let audioCount = 0;
+                let videoCount = 0;
+                let totalReactions = 0;
+
+                // Emoji regex (broad unicode emoji match)
+                let emojiRegex = null;
+                try {
+                    emojiRegex = /\p{Extended_Pictographic}/gu;
+                } catch {
+                    emojiRegex = null;
+                }
+
+                msgs.forEach((m) => {
+                    const dk = getLocalDateKey(m.timestamp);
+                    dayCounts.set(dk, (dayCounts.get(dk) || 0) + 1);
+                    senderCounts.set(m.sender, (senderCounts.get(m.sender) || 0) + 1);
+
+                    const hr = new Date(m.timestamp).getHours();
+                    if (hr >= 0 && hr < 24) hourCounts[hr]++;
+
+                    m.media.forEach((med) => {
+                        if (med.kind === 'image') imageCount++;
+                        else if (med.kind === 'audio') audioCount++;
+                        else if (med.kind === 'video') videoCount++;
+                    });
+
+                    if (m.reactions) {
+                        totalReactions += m.reactions.length;
+                        m.reactions.forEach((r) => {
+                            reactionCounts.set(r.reaction, (reactionCounts.get(r.reaction) || 0) + 1);
+                        });
+                    }
+
+                    if (emojiRegex && m.text) {
+                        const matches = m.text.match(emojiRegex);
+                        if (matches) {
+                            matches.forEach((em) => {
+                                emojiCounts.set(em, (emojiCounts.get(em) || 0) + 1);
+                            });
+                        }
+                    }
+                });
+
+                // Most active day
+                let topDay = '';
+                let topDayCount = 0;
+                dayCounts.forEach((cnt, dk) => {
+                    if (cnt > topDayCount) {
+                        topDayCount = cnt;
+                        topDay = dk;
+                    }
+                });
+                const topDayLabel = topDay ? formatDateBn(new Date(topDay + 'T00:00:00').getTime()) : '-';
+
+                // Sender breakdown sorted
+                const sendersSorted = Array.from(senderCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+                // Max hour for bar scaling
+                const maxHour = Math.max(1, ...hourCounts);
+
+                // Top emojis & reactions
+                const topEmojis = Array.from(emojiCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
+                const topReactions = Array.from(reactionCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+                els.statsSubtitle.textContent = `${state.threadName} • ${formatDateBn(firstTs)} — ${formatDateBn(lastTs)}`;
+
+                els.statsContent.innerHTML = `
+                    <!-- Summary Cards -->
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                            <p class="text-[11px] text-zinc-400">মোট মেসেজ</p>
+                            <p class="mt-1 text-2xl font-bold text-white">${formatNumberBn(total)}</p>
                         </div>
-                        <div class="w-full h-2.5 bg-pitch rounded-full overflow-hidden border border-borderDark/60">
-                            <div class="h-full bg-gradient-to-r ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                            <p class="text-[11px] text-zinc-400">সক্রিয় দিন</p>
+                            <p class="mt-1 text-2xl font-bold text-white">${formatNumberBn(dayCounts.size)}</p>
                         </div>
-                        <p class="text-[11px] text-zinc-500">গড় মেসেজ: ~${toBnDigits(avgWords)} শব্দ</p>
+                        <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                            <p class="text-[11px] text-zinc-400">ছবি / ভিডিও / ভয়েস</p>
+                            <p class="mt-1 text-lg font-bold text-white">${formatNumberBn(imageCount)} / ${formatNumberBn(videoCount)} / ${formatNumberBn(audioCount)}</p>
+                        </div>
+                        <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                            <p class="text-[11px] text-zinc-400">মোট রিঅ্যাকশন</p>
+                            <p class="mt-1 text-2xl font-bold text-white">${formatNumberBn(totalReactions)}</p>
+                        </div>
+                    </div>
+
+                    <!-- Most Active Day -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-xs">
+                        <span class="text-zinc-400">সবচেয়ে বেশি কথা হওয়া দিন</span>
+                        <span class="font-semibold text-white">${topDayLabel} (${formatNumberBn(topDayCount)}টি মেসেজ)</span>
+                    </div>
+
+                    <!-- Sender Breakdown -->
+                    <div class="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">প্রেরক অনুযায়ী বিভাজন</h3>
+                        <div class="space-y-3">
+                            ${sendersSorted.map(([name, cnt]) => {
+                                const pct = ((cnt / total) * 100).toFixed(1);
+                                return `
+                                    <div>
+                                        <div class="mb-1 flex justify-between text-xs">
+                                            <span class="font-medium text-zinc-200">${escapeHtml(name)}</span>
+                                            <span class="text-zinc-400">${formatNumberBn(cnt)}টি (${toBnDigits(pct)}%)</span>
+                                        </div>
+                                        <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                                            <div class="h-full rounded-full bg-white transition-all" style="width: ${pct}%"></div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- 24-Hour Activity Distribution -->
+                    <div class="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">২৪ ঘণ্টার সক্রিয়তা</h3>
+                        <div class="flex h-36 items-end gap-1 pt-4">
+                            ${hourCounts.map((cnt, hr) => {
+                                const heightPct = Math.max(cnt > 0 ? 4 : 1, Math.round((cnt / maxHour) * 100));
+                                const label = `${toBnDigits(String(hr).padStart(2, '0'))}:০০`;
+                                return `
+                                    <div class="group relative flex h-full flex-1 flex-col items-center justify-end" title="${label} — ${formatNumberBn(cnt)}টি মেসেজ">
+                                        <div class="w-full rounded-t-md ${cnt > 0 ? 'bg-zinc-200 group-hover:bg-white' : 'bg-zinc-900'} transition-all" style="height: ${heightPct}%"></div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="flex justify-between text-[10px] text-zinc-500">
+                            <span>রাত ১২টা</span>
+                            <span>সকাল ৬টা</span>
+                            <span>দুপুর ১২টা</span>
+                            <span>সন্ধ্যা ৬টা</span>
+                            <span>রাত ১১টা</span>
+                        </div>
+                    </div>
+
+                    <!-- Top Emojis & Reactions -->
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                            <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">সেরা ইমোজি</h3>
+                            ${topEmojis.length ? `
+                                <div class="flex flex-wrap gap-2">
+                                    ${topEmojis.map(([em, cnt]) => `
+                                        <span class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-black px-2.5 py-1 text-xs text-zinc-200">
+                                            <span class="text-base">${em}</span>
+                                            <span>${formatNumberBn(cnt)}</span>
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            ` : `<p class="text-xs text-zinc-500">কোনো ইমোজি পাওয়া যায়নি।</p>`}
+                        </div>
+
+                        <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                            <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">সেরা রিঅ্যাকশন</h3>
+                            ${topReactions.length ? `
+                                <div class="flex flex-wrap gap-2">
+                                    ${topReactions.map(([em, cnt]) => `
+                                        <span class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-black px-2.5 py-1 text-xs text-zinc-200">
+                                            <span class="text-base">${em}</span>
+                                            <span>${formatNumberBn(cnt)}</span>
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            ` : `<p class="text-xs text-zinc-500">কোনো রিঅ্যাকশন পাওয়া যায়নি।</p>`}
+                        </div>
                     </div>
                 `;
-            }).join('');
+            }
 
-            // Hourly chart HTML
-            const hourlyHtml = hourly.map((cnt, hr) => {
-                const heightPct = Math.max(4, Math.round((cnt / maxHour) * 100));
-                return `
-                    <div class="flex-1 flex flex-col items-center group relative h-full justify-end">
-                        <div class="w-full bg-indigo-500/30 group-hover:bg-indigo-400 rounded-t-sm transition-all" style="height: ${heightPct}%" title="${toBnDigits(hr)}:০০ — ${toBnDigits(cnt)}টি মেসেজ"></div>
-                        <span class="text-[9px] text-zinc-600 mt-1.5 font-inter ${hr % 4 === 0 ? 'opacity-100' : 'opacity-0 sm:opacity-60'}">${hr}</span>
-                    </div>
-                `;
-            }).join('');
+            // ==================== MODALS & SETTINGS ====================
+            function openModal(modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            function closeModal(modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
 
-            document.getElementById('stats-content').innerHTML = `
-                <!-- Top Summary Cards -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="p-3.5 rounded-2xl bg-pitch border border-borderDark">
-                        <p class="text-[11px] text-zinc-500">মোট মেসেজ</p>
-                        <p class="text-xl font-semibold text-white mt-0.5">${toBnDigits(total)}</p>
-                    </div>
-                    <div class="p-3.5 rounded-2xl bg-pitch border border-borderDark">
-                        <p class="text-[11px] text-zinc-500">মোট কথা বলার দিন</p>
-                        <p class="text-xl font-semibold text-indigo-400 mt-0.5">${toBnDigits(uniqueDays.size)} দিন</p>
-                    </div>
-                    <div class="p-3.5 rounded-2xl bg-pitch border border-borderDark">
-                        <p class="text-[11px] text-zinc-500">প্রথম মেসেজ</p>
-                        <p class="text-xs sm:text-sm font-medium text-zinc-200 mt-1.5">${firstDate}</p>
-                    </div>
-                    <div class="p-3.5 rounded-2xl bg-pitch border border-borderDark">
-                        <p class="text-[11px] text-zinc-500">সর্বশেষ মেসেজ</p>
-                        <p class="text-xs sm:text-sm font-medium text-zinc-200 mt-1.5">${lastDate}</p>
-                    </div>
-                </div>
-
-                <!-- Most Active Day -->
-                <div class="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/40 to-violet-950/30 border border-indigo-500/20 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-300 shrink-0">
-                            <i data-lucide="flame" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <p class="text-xs text-indigo-300/80">সবচেয়ে বেশি কথা বলা দিন</p>
-                            <p class="text-sm sm:text-base font-semibold text-white">${topDayFormatted}</p>
-                        </div>
-                    </div>
-                    <span class="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-200 text-xs font-medium shrink-0">
-                        ${toBnDigits(topDayCount)}টি মেসেজ
-                    </span>
-                </div>
-
-                <!-- Participant Split -->
-                <div class="p-4 rounded-2xl bg-pitch border border-borderDark space-y-4">
-                    <h4 class="text-xs font-medium text-zinc-400">কে কতটি মেসেজ দিয়েছেন</h4>
-                    ${splitHtml}
-                </div>
-
-                <!-- Hourly Activity -->
-                <div class="p-4 rounded-2xl bg-pitch border border-borderDark">
-                    <div class="flex items-center justify-between mb-4">
-                        <h4 class="text-xs font-medium text-zinc-400">দিনের কোন সময়ে বেশি কথা হয় (ঘণ্টা অনুযায়ী)</h4>
-                        <span class="text-[10px] text-zinc-600 font-inter">0 - 23h</span>
-                    </div>
-                    <div class="h-32 flex items-end gap-1 pt-2">
-                        ${hourlyHtml}
-                    </div>
-                </div>
-
-                <!-- Top Emojis -->
-                ${topEmojis.length > 0 ? `
-                <div class="p-4 rounded-2xl bg-pitch border border-borderDark">
-                    <h4 class="text-xs font-medium text-zinc-400 mb-3">সবচেয়ে বেশি ব্যবহৃত ইমোজি</h4>
-                    <div class="flex flex-wrap gap-2">
-                        ${topEmojis.map(([em, cnt]) => `
-                            <div class="px-3 py-1.5 rounded-xl bg-surfaceLight border border-borderDark flex items-center gap-1.5 text-sm">
-                                <span>${em}</span>
-                                <span class="text-xs text-zinc-400">${toBnDigits(cnt)}</span>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-                ` : ''}
-            `;
-
-            lucide.createIcons({ nodes: [document.getElementById('stats-content')] });
-        }
-
-        document.getElementById('btn-open-stats').addEventListener('click', () => {
-            renderStats();
-            document.getElementById('stats-modal').classList.remove('hidden');
-        });
-
-        /**
-         * ====================================================================
-         * 6. SETTINGS MODAL LOGIC
-         * ====================================================================
-         */
-        document.getElementById('btn-open-settings').addEventListener('click', () => {
-            document.getElementById('settings-modal').classList.remove('hidden');
-        });
-
-        document.querySelectorAll('.close-modal').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.getElementById(btn.dataset.target).classList.add('hidden');
+            els.btnStats.addEventListener('click', () => {
+                computeAndRenderStats();
+                openModal(els.statsModal);
             });
-        });
+            els.btnCloseStats.addEventListener('click', () => closeModal(els.statsModal));
+            els.statsModal.addEventListener('click', (e) => { if (e.target === els.statsModal) closeModal(els.statsModal); });
 
-        // Close modals on backdrop click
-        ['stats-modal', 'settings-modal'].forEach(id => {
-            const el = document.getElementById(id);
-            el.addEventListener('click', (e) => {
-                if (e.target === el) el.classList.add('hidden');
+            els.btnSettings.addEventListener('click', () => openModal(els.settingsModal));
+            els.btnCloseSettings.addEventListener('click', () => closeModal(els.settingsModal));
+            els.settingsModal.addEventListener('click', (e) => { if (e.target === els.settingsModal) closeModal(els.settingsModal); });
+
+            els.btnConfirmCancel.addEventListener('click', () => closeConfirm(false));
+            els.btnConfirmOk.addEventListener('click', () => closeConfirm(true));
+
+            // Change Passcode
+            els.changePasscodeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const p1 = els.newPasscodeInput.value.trim();
+                const p2 = els.confirmPasscodeInput.value.trim();
+                if (!p1) {
+                    showToast('একটি পাসকোড লিখুন।', 'error');
+                    return;
+                }
+                if (p1 !== p2) {
+                    showToast('পাসকোড দুটি মেলেনি!', 'error');
+                    return;
+                }
+                try {
+                    localStorage.setItem(STORAGE_PASSCODE_KEY, p1);
+                    els.newPasscodeInput.value = '';
+                    els.confirmPasscodeInput.value = '';
+                    updateDefaultPassHint();
+                    showToast('নতুন পাসকোড সেভ হয়েছে!', 'success');
+                } catch {
+                    showToast('পাসকোড সেভ করা যায়নি।', 'error');
+                }
             });
-        });
 
-        // Change "Me"
-        document.getElementById('setting-me-select').addEventListener('change', (e) => {
-            state.me = e.target.value;
-            updateHeaderInfo();
-            renderMessages();
-            showToast(`"${state.me}" এখন আপনার প্রোফাইল হিসেবে সেট হয়েছে।`, 'info');
-        });
+            els.btnResetPasscode.addEventListener('click', async () => {
+                const ok = await showConfirm('পাসকোড রিসেট?', `পাসকোড কি ডিফল্ট "${DEFAULT_PASSCODE}" এ ফিরিয়ে নেবেন?`);
+                if (!ok) return;
+                try {
+                    localStorage.removeItem(STORAGE_PASSCODE_KEY);
+                    updateDefaultPassHint();
+                    showToast(`পাসকোড ডিফল্ট (${DEFAULT_PASSCODE}) এ রিসেট হয়েছে।`, 'info');
+                } catch {
+                    showToast('রিসেট করা যায়নি।', 'error');
+                }
+            });
 
-        // Toggle Mojibake auto-fix
-        document.getElementById('setting-mojibake-toggle').addEventListener('change', (e) => {
-            state.autoFixMojibake = e.target.checked;
-            if (state.rawJsonFiles.length > 0) {
-                processRawJsonFiles(false);
-                showToast('ফন্ট ডিকোডিং আপডেট করা হয়েছে।', 'info');
-            }
-        });
-
-        // Change Passcode
-        document.getElementById('change-pass-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const oldPass = document.getElementById('old-pass').value;
-            const newPass = document.getElementById('new-pass').value.trim();
-
-            if (oldPass !== getActivePasscode()) {
-                showToast('বর্তমান পাসকোডটি সঠিক নয়।', 'error');
-                return;
-            }
-            if (newPass.length < 3) {
-                showToast('নতুন পাসকোড কমপক্ষে ৩ অক্ষরের হতে হবে।', 'warning');
-                return;
-            }
-
-            localStorage.setItem(STORAGE_KEYS.PASSCODE, newPass);
-            document.getElementById('old-pass').value = '';
-            document.getElementById('new-pass').value = '';
-            showToast('পাসকোড সফলভাবে পরিবর্তন করা হয়েছে!', 'success');
-        });
-
-        // Format Bookmarks for Export
-        function getBookmarksText() {
-            const starred = state.messages.filter(m => state.bookmarks.has(m.id));
-            if (starred.length === 0) return null;
-            return starred.map(m => `[${formatBnDate(m.timestamp)}, ${formatBnTime(m.timestamp)}] ${m.sender}:\n${m.text || m.mediaLabel}`).join('\n\n---\n\n');
-        }
-
-        document.getElementById('btn-export-bookmarks').addEventListener('click', () => {
-            const text = getBookmarksText();
-            if (!text) {
-                showToast('এখনো কোনো মেসেজ বুকমার্ক করা হয়নি।', 'warning');
-                return;
-            }
-            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'bookmarked_memories.txt';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            showToast('বুকমার্ক ফাইল ডাউনলোড হচ্ছে...', 'success');
-        });
-
-        document.getElementById('btn-copy-bookmarks').addEventListener('click', () => {
-            const text = getBookmarksText();
-            if (!text) {
-                showToast('এখনো কোনো মেসেজ বুকমার্ক করা হয়নি।', 'warning');
-                return;
-            }
-            // Using document.execCommand for reliable iFrame support
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast('সব বুকমার্ক কপি করা হয়েছে!', 'success');
-            } catch (err) {
-                showToast('কপি করা যায়নি।', 'error');
-            }
-            ta.remove();
-        });
-
-        // Initialize Lucide icons on load
-        lucide.createIcons();
-        passcodeInput.focus();
+            // Global Escape key handler
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (!els.lightboxModal.classList.contains('hidden')) closeLightbox();
+                    else if (!els.confirmModal.classList.contains('hidden')) closeConfirm(false);
+                    else if (!els.statsModal.classList.contains('hidden')) closeModal(els.statsModal);
+                    else if (!els.settingsModal.classList.contains('hidden')) closeModal(els.settingsModal);
+                }
+            });
+        })();
     </script>
 </body>
 </html>
